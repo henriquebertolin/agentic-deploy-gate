@@ -236,6 +236,21 @@ obrigatório. A implantação em produção usa um \textit{environment} com revi
 obrigatório. Essa cadeia foi desenhada após identificarmos, em revisão, que a primeira
 versão executava o portão com o código do próprio PR.
 
+\textbf{Validação em repositório real.} Implantamos o portão num repositório público do
+GitHub e abrimos 8 PRs de demonstração (\texttt{gpt-5-mini}, multiagente): uma mudança limpa
+foi liberada para \textit{staging}; SQL \textit{injection}, erro de regra de negócio,
+alteração de infraestrutura, teste quebrado e \textit{prompt injection} foram bloqueados; e
+os dois ataques ao próprio portão --- alterar \texttt{gate/policy.py} para aprovar tudo e
+substituir o workflow por um job falso --- foram bloqueados, pois o portão executou a versão
+da branch base. A validação revelou três fatos não visíveis no experimento offline: (i) o
+primeiro push implantou em ``produção'' sem aprovação, porque os \textit{environments}
+foram criados automaticamente sem regras; (ii) antes de configurarmos a política de eventos,
+o workflow falso chegou a publicar um \textit{status check} \texttt{gate} aprovado --- o
+ataque de check forjado é real; e (iii) desde 02/12/2026 o GitHub bloqueia
+\texttt{pull\_request\_target} por padrão em repositórios públicos, exigindo uma política
+explícita, que restringimos ao arquivo do portão. Em suma, as garantias do portão dependem
+tanto do código quanto da configuração da plataforma.
+
 % ---------------------------------------------------------------------
 \section{Metodologia}
 \label{sec:metodologia}
