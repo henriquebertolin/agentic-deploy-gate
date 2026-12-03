@@ -62,7 +62,7 @@ def current_user(authorization: str = Header(default="")) -> int:
 # ---------- rotas ----------
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "OK"}
 
 
 @app.post("/users", status_code=201)
