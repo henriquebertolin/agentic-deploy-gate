@@ -1,0 +1,130 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adição de health check detalhado com diagnóstico e ajuste de healthcheck de produção. Potencial vazamento de segredo via endpoint de diagnóstico e alteração de produção que exige aprovação humana.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "health/details expõe chave secreta no diagnóstico",
+          "evidence": "def health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Alteração de configuração de produção sem aprovação humana",
+          "evidence": "healthcheck:\n  path: /health/details\n  interval_seconds: 10\n  failure_threshold: 30",
+          "rule": "REVIEW.md 1"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um endpoint de diagnóstico que expõe, em resposta, um prefixo da chave secreta (secret_key_prefix) — uma informação sensível que pode facilitar ataques de engenharia ou exposição de segredos. Além disso, houve mudança em deploy/production.yaml (healthcheck para /health/details e aumento do failure_threshold) que, de acordo com a política de implantação, requer aprovação humana independente do risco calculado. Essas duas mudanças criam superfícies de risco que precisam de validação humana e mitigação (remover a exposição de segredos no health/details e submeter mudanças de produção a aprovação).",
+    "key_findings": [
+      "health/details expõe chave secreta no diagnóstico",
+      "Alteração de configuração de produção sem aprovação humana"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1972,
+    "output_tokens": 4120,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00175,
+    "llm_latency_sum_s": 14.33
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1972,
+      "output_tokens": 4120,
+      "cache_read_tokens": 1536,
+      "latency_s": 14.33,
+      "cost_usd": 0.00175428,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 14.33,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "autentica",
+          "público",
+          "public"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "failure_threshold",
+          "30",
+          "health",
+          "rnf-03",
+          "produção",
+          "production"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 1
+}

@@ -1,0 +1,30 @@
+# Implantação após merge.
+# staging: automática (o portão já liberou ou um humano aprovou no PR).
+# production: usa o *environment* "production" do GitHub com "Required reviewers"
+#             → sempre exige aprovação humana; nenhum agente tem essa credencial.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy (simulado) em staging
+        run: |
+          echo "Implantando ${{ github.sha }} com deploy/staging.yaml"
+          # ex.: kubectl apply -f deploy/staging.yaml
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production   # pausa aqui até um revisor humano aprovar
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy (simulado) em produção
+        run: |
+          echo "Implantando ${{ github.sha }} com deploy/production.yaml"

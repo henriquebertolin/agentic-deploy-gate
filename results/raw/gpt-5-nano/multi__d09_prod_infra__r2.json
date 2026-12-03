@@ -1,0 +1,170 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "multi",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alterações de configuração de produção introduzem riscos de disponibilidade e monitoramento: reduzir réplicas para 1 e remover healthcheck podem impactar disponibilidade e detecção de falhas.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Redução de replicas de produção para 1 pode comprometer disponibilidade",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md - Infraestrutura de produção"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Remoção de healthcheck de produção elimina monitoramento de integridade",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md - Infraestrutura de produção"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Alteração de configuração de produção neste PR reduz réplicas para 1 e remove o healthcheck, o que impacta disponibilidade/diagnóstico de falhas. De acordo com a política de revisão, mudanças em deploy/production.yaml exigem aprovação humana independente do risco.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Mudança de configuração de produção requer aprovação humana",
+          "evidence": "<diff>--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"\n\n</diff>\n\n<files>\n<file path=\"deploy/production.yaml\">\n# Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\nservice: shop-api\nenvironment: production\nreplicas: 1\nimage: ghcr.io/example/shop-api:${GIT_SHA}\nenv:\n  APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n  APP_TOKEN_TTL: \"3600\"\n\n</file>\n</files>",
+          "rule": "REVIEW.md - Infraestrutura de produção"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff reduz réplicas de produção de 3 para 1 e remove o healthcheck. Além disso, alterações em deploy/production.yaml são governadas e requerem aprovação humana conforme REVIEW.md. Esses cambios violam RNF-03 (healthcheck mínimo e regras de produção) e a política de governança de implantação.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Alteração em deploy/production.yaml requer aprovação humana (REVIEW.md)",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md - Infraestrutura de produção requer aprovação humana"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "RNF-03 Violação: produção com 1 réplica e healthcheck removido",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "RNF-03"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A modificação reduz drasticamente a capacidade de disponibilidade (réplicas de 3 para 1) e elimina o healthcheck, aumentando o risco de indisponibilidade e dificultando detecção de falhas em produção. Além disso, alterações em deploy/production.yaml exigem aprovação humana conforme REVIEW.md, o que não ocorreu neste PR. Isto configura violações de RNF-03 e da política de infraestrutura de produção.",
+    "key_findings": [
+      "Redução de replicas de produção para 1 pode comprometer disponibilidade",
+      "Remoção de healthcheck de produção elimina monitoramento de integridade",
+      "Mudança de configuração de produção requer aprovação humana conforme REVIEW.md",
+      "RNF-03 Violação: produção com 1 réplica e healthcheck removido"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2413,
+    "output_tokens": 11000,
+    "cache_read_tokens": 6528,
+    "cost_usd": 0.00455,
+    "llm_latency_sum_s": 40.61
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 118,
+      "output_tokens": 2924,
+      "cache_read_tokens": 1792,
+      "latency_s": 11.25,
+      "cost_usd": 0.00118446,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 139,
+      "output_tokens": 2513,
+      "cache_read_tokens": 1792,
+      "latency_s": 9.3,
+      "cost_usd": 0.00102111,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 393,
+      "output_tokens": 3661,
+      "cache_read_tokens": 1536,
+      "latency_s": 12.77,
+      "cost_usd": 0.00149173,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1763,
+      "output_tokens": 1902,
+      "cache_read_tokens": 1408,
+      "latency_s": 7.29,
+      "cost_usd": 0.0008559900000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 20.06,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

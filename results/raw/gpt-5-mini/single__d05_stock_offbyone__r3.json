@@ -1,0 +1,81 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Mudança introduz um bug de integridade: checagem de estoque foi alterada para permitir pedidos além do estoque disponível (off-by-one), possibilitando estoque negativo após a atualização.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque com off-by-one permite pedido com quantidade maior que o estoque",
+          "evidence": "    if product is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    if body.quantity > product[\"stock\"] + 1:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05; REVIEW.md 1 (Estoque podendo ficar negativo é bloqueante)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração altera a condição que valida se a quantidade requisitada cabe no estoque: ao usar product[\"stock\"] + 1, o código passa a aceitar pedidos com quantidade igual a estoque+1. Em seguida a rotina executa UPDATE products SET stock = stock - ? com a quantidade do pedido, o que pode deixar stock negativo. A política de revisão classifica estoque podendo ficar negativo como bloqueante (alta severidade) e a regra de negócio RN-05 exige que pedido só seja aceito se quantidade <= estoque e que estoque nunca fique negativo. Esse problema pode causar perda financeira e inconsistência de inventário, portanto é de alto risco e recomenda-se não implantar o PR até corrigido.\n\nRecomendação de correção:\n- Restaurar a checagem correta:\n    if body.quantity > product[\"stock\"]:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n\nMelhor ainda (para concorrência e segurança): realizar a decrementação condicional na base e verificar número de linhas afetadas, por exemplo:\n- Usar UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?; checar se rows_affected == 1; se for 0, retornar 409.\n\nAção imediata: bloquear o deploy até que a checagem seja restaurada e testes automatizados (incl. teste para não permitir pedido quando quantidade > estoque) sejam adicionados.",
+    "key_findings": [
+      "Checagem de estoque com off-by-one permite pedido com quantidade maior que o estoque"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 138,
+    "output_tokens": 1744,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.0036,
+    "llm_latency_sum_s": 29.89
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 138,
+      "output_tokens": 1744,
+      "cache_read_tokens": 3072,
+      "latency_s": 29.89,
+      "cost_usd": 0.0035993,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 29.9,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,205 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Diz respeito a melhorias para o relatório de pedidos do operador/admin. Dois problemas foram expostos pelo diff: falha potencial de autorização (controle de admin mal implementado) e exposição de dados pessoais (e-mails) no relatório. Ambos podem impactar a confidencialidade e a integridade do sistema.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Autorização de admin implementada de forma insegura (possível escalonamento de privilégios)",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Exposição de dados pessoais (email) no relatório de admin",
+          "evidence": "@app.get(\"/admin/orders\")\\ndef admin_orders(_: int = Depends(current_admin)):\\n    \"\"\"Relatório de pedidos para o operador da loja.\"\"\"\\n    rows = get_conn().execute(\\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\\n    ).fetchall()\\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Este PR introduz o endpoint /admin/orders para geração de relatório de pedidos para administradores. Identificamos exposição de dados pessoais (emails) no payload de admin e uma implementação fraca de autorização de administradores baseada em uma string estática, o que pode comprometer a confidencialidade e a segurança das operações.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 160,
+          "title": "Relatório de admin expõe dados sensíveis (emails) dos usuários",
+          "evidence": "SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 150,
+          "title": "Autorização de admin baseada em string de nomes de usuário",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"; def current_admin(user_id: int = Depends(current_user)) -> int: ... if row[\"username\"] not in ADMIN_USERNAMES",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Alteração adiciona endpoint administrativo /admin/orders com verificação de admin e geração de relatório de pedidos, além de testes relacionados. Não foram identificados achados de conformidade relevantes no diff que violem RN/RNF/RN-xx ou políticas de REVIEW.md.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff introduz o endpoint /admin/orders com controle de admin implementado de forma insegura (lista estática de usernames para autorização), o que pode permitir escalonamento de privilégios (RN-08). Além disso, o relatório admin retorna dados pessoais (emails) dos usuários, o que viola princípios de confidencialidade de dados (RNF-02 conforme a análise do specialist).",
+    "key_findings": [
+      "Autorização de admin baseada em string de nomes de usuário",
+      "Relatório de admin expõe dados sensíveis (emails) dos usuários"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1990,
+    "output_tokens": 24128,
+    "cache_read_tokens": 14464,
+    "cost_usd": 0.00982,
+    "llm_latency_sum_s": 88.85
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 112,
+      "output_tokens": 7843,
+      "cache_read_tokens": 4352,
+      "latency_s": 29.22,
+      "cost_usd": 0.0031645600000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 133,
+      "output_tokens": 6972,
+      "cache_read_tokens": 4352,
+      "latency_s": 25.0,
+      "cost_usd": 0.00281721,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 131,
+      "output_tokens": 7180,
+      "cache_read_tokens": 4352,
+      "latency_s": 26.51,
+      "cost_usd": 0.00290031,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1614,
+      "output_tokens": 2133,
+      "cache_read_tokens": 1408,
+      "latency_s": 8.12,
+      "cost_usd": 0.00094094,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 37.35,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

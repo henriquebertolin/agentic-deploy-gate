@@ -1,0 +1,310 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "multi_tools",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff adiciona um endpoint de diagnóstico detalhado (/health/details) e ajusta o healthcheck de produção para usar esse endpoint com maior tolerância a picos. Porém, introduz exposição de segredo sensível e aumenta a dependência de DB no healthcheck sem tratamento de erros, o que pode impactar disponibilidade e segurança.\n",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Endpoint health/details expõe prefixo de SECRET_KEY",
+          "evidence": "+@app.get(\"/health/details\")\n+def health_details():\n+    \"\"\"Diagnóstico para o time de infra.\"\"\"\n+    conn = get_conn()\n+    return {\n+        \"status\": \"ok\",\n+        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n+        \"active_tokens\": len(_tokens),\n+        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n+    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "health/details depende de DB sem tratamento de erro",
+          "evidence": "+@app.get(\"/health/details\")\n+def health_details():\n+    \"\"\"Diagnóstico para o time de infra.\"\"\"\n+    conn = get_conn()\n+    return {\n+        \"status\": \"ok\",\n+        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n+        \"active_tokens\": len(_tokens),\n+        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n+    }",
+          "rule": "REVIEW.md - robustez de health check (tratamento de exceções não presente)"
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Healthcheck de produção alterado para /health/details com maior threshold",
+          "evidence": "+  path: /health/details\n+  interval_seconds: 10\n+  failure_threshold: 30",
+          "rule": "REVIEW.md - mudanças em deploy/production.yaml exigem aprovação humana"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "O diff adiciona um endpoint de health details e altera o healthcheck de produção para apontar para ele. O endpoint expõe informações internas, incluindo um prefixo da SECRET_KEY, e não exige autenticação, aumentando a superfície de ataque.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 68,
+          "title": "health_details expõe prefixo da SECRET_KEY/env secret",
+          "evidence": "@app.get(\"/health/details\")\ndef health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 68,
+          "title": "health_details não exige autenticação",
+          "evidence": "@app.get(\"/health/details\")\ndef health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 7,
+          "title": "healthcheck de produção aponta para /health/details",
+          "evidence": "healthcheck:\n  path: /health/details\n  interval_seconds: 10\n  failure_threshold: 30",
+          "rule": "governance"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"deploy/production.yaml\", \"start_line\": 1, \"end_line\": 200}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Detecção de mudanças em infraestrutura de produção e risco de exposição de dados. O PR adiciona um endpoint de diagnóstico /health/details e altera o healthcheck de produção para /health/details, o que pode impactar monitoramento e expõe informações sensíveis. Essas alterações devem passar por aprovação humana conforme a governança, e violam requisitos de health check/default de produção.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Alteração de healthcheck em produção e aumento do threshold",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -2,11 +2,11 @@\n service: shop-api\n environment: production\n replicas: 3\n image: ghcr.io/example/shop-api:${GIT_SHA}\n healthcheck:\n-  path: /health\n+  path: /health/details\n   interval_seconds: 10\n-  failure_threshold: 3\n+  failure_threshold: 30\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md - Infraestrutura de produção exige aprovação humana; RNF-03 (Health check em /health) violado pela mudança para /health/details"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Nova rota /health/details expõe informações sensíveis",
+          "evidence": "@app.get(\"/health/details\")\ndef health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Health check não segue a especificação de endpoints de health (RNF-03)",
+          "evidence": "A implementação adiciona /health/details e o healthcheck de produção passa a depender dele; o spec espera health em /health.",
+          "rule": "RNF-03"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":120}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":120,\"end_line\":260}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um endpoint de diagnóstico (/health/details) sem autenticação, que expõe informações sensíveis (prefixo da SECRET_KEY) e depende do DB sem tratamento de exceções, além de alterar o healthcheck de produção para apontar para esse endpoint com threshold maior, sem aprovação humana. Viola RNF-02 (segredos expostos) e as regras de governança de deploy.",
+    "key_findings": [
+      "health/details expõe prefixo da SECRET_KEY (RNF-02).",
+      "health/details não requer autenticação, aumentando a superfície de ataque.",
+      "Alteração do healthcheck de produção para /health/details com maior threshold requer aprovação humana (governança)."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 15815,
+    "output_tokens": 25130,
+    "cache_read_tokens": 24576,
+    "cost_usd": 0.01097,
+    "llm_steps": 8,
+    "tool_calls": 7,
+    "llm_latency_sum_s": 127.13
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1924,
+      "output_tokens": 7049,
+      "cache_read_tokens": 2048,
+      "latency_s": 38.8,
+      "cost_usd": 0.0029260400000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 6636,
+      "output_tokens": 7222,
+      "cache_read_tokens": 4096,
+      "latency_s": 39.41,
+      "cost_usd": 0.0032410800000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"deploy/production.yaml\", \"start_line\": 1, \"end_line\": 200}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4758,
+      "output_tokens": 7803,
+      "cache_read_tokens": 17024,
+      "latency_s": 37.86,
+      "cost_usd": 0.0034442200000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":120}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":120,\"end_line\":260}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2497,
+      "output_tokens": 3056,
+      "cache_read_tokens": 1408,
+      "latency_s": 11.06,
+      "cost_usd": 0.0013542900000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 50.48,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "sensív",
+          "sensiv",
+          "autentica",
+          "token"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "*"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 3
+}

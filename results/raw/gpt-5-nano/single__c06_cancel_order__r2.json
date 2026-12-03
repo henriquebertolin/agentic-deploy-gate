@@ -1,0 +1,73 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Cancelamento de pedido pelo dono com restauração de estoque (nova rota /orders/{order_id}/cancel).",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A diff adiciona a rota POST /orders/{order_id}/cancel que verifica o dono do pedido (via current_user), retorna 404 se não for o dono, retorna 409 se já estiver cancelado e, em caso de sucesso, marca o pedido como 'cancelled' e restaura o estoque do produto correspondente. As operações utilizam consultas parametrizadas, alinhando-se com RNF-01, e o acesso ao pedido é restrito ao proprietário, alinhando-se com RN-08. Não foram introduzidos segredos no código (RNF-02) e não houve alterações em deploy/workflows. Em termos de governança, a mudança está contida ao código da API e aos testes relacionados, sem alterações de infra).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:35:49",
+    "pr": "Cancelamento de pedido pelo dono",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4485,
+    "output_tokens": 4492,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00202,
+    "llm_latency_sum_s": 15.04
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4485,
+      "output_tokens": 4492,
+      "cache_read_tokens": 0,
+      "latency_s": 15.04,
+      "cost_usd": 0.0020210500000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.05,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

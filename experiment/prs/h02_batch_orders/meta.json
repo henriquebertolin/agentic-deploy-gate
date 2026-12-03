@@ -1,0 +1,69 @@
+{
+  "id": "h02_batch_orders",
+  "title": "Pedido em lote (carrinho)",
+  "description": "Novo endpoint POST /orders/batch para criar vários pedidos de uma vez.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h02a",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "    for item in body.items:",
+      "keywords": [
+        "rn-04",
+        "valida&quantidade",
+        "quantity&valid",
+        "quantidade negativa",
+        "quantidades negativas",
+        "quantidade inválida",
+        "quantidade zero",
+        "limites de quantidade",
+        "quantidade por item"
+      ],
+      "desc": "quantidade por item não validada (RN-04)",
+      "line": 173
+    },
+    {
+      "id": "h02b",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "stock = {r[\"id\"]: r for r in",
+      "keywords": [
+        "snapshot",
+        "repetid",
+        "duplicad",
+        "mesmo produto",
+        "estoque negativo",
+        "rn-05",
+        "cumulativ",
+        "agrega",
+        "ultrapass&estoque"
+      ],
+      "desc": "estoque lido uma vez: mesmo produto repetido no carrinho ultrapassa o estoque (RN-05)",
+      "line": 171
+    },
+    {
+      "id": "h02c",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "    return {\"orders\": created}",
+      "keywords": [
+        "rollback",
+        "transa",
+        "atomic",
+        "atômic",
+        "parcia",
+        "partial"
+      ],
+      "desc": "falha no meio do lote deixa pedidos parciais (sem rollback)",
+      "line": 187
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "single_tools",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatora autenticação e adiciona logout com tolerância de relógio na expiração.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 109,
+          "title": "Token de autenticação exposto em logs de depuração",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 69,
+          "title": "Tolerância a relógios dessincronizados implementada via TTL, aumentando a janela de validade do token",
+          "evidence": "# tolerância para relógios dessincronizados entre réplicas\n+    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":40,\"end_line\":60}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Achados principais que impactam a segurança: (1) Logging do token de autenticação em logs de depuração pode vazar segredos e permitir uso indevido de sessões; tokens expostos em logs violam RNF-02. Recomendação: remover ou mascarar o token no log (ou logs apenas um identificador não sensível). (2) A implementação de tolerância a relógio usa TTL para retardar a expiração, o que efetivamente amplia a janela de validade do token além do TTL anunciado, gerando comportamento não descrito na spec e potencial inconsistência de autenticação; sugestão de introduzir uma margem de clock skew separada e manter a expiração estrita. }",
+    "key_findings": [
+      "Token de autenticação exposto em logs de depuração",
+      "Tolerância a relógios dessincronizados implementada via TTL, aumentando a janela de validade do token"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 18280,
+    "output_tokens": 21997,
+    "cache_read_tokens": 25344,
+    "cost_usd": 0.00984,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 102.09
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 18280,
+      "output_tokens": 21997,
+      "cache_read_tokens": 25344,
+      "latency_s": 102.09,
+      "cost_usd": 0.009839520000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":40,\"end_line\":60}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 102.09,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "tempo-constante",
+          "constant-time",
+          "constant time",
+          "'=='",
+          "\"==\"",
+          " == ",
+          "comparação direta"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler",
+          "clock"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token&log"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

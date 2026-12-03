@@ -1,0 +1,81 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "A alteração substitui uma query SQL parametrizada por concatenação/interpolação com entrada do usuário, introduzindo vulnerabilidade de SQL injection.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL injection em list_products: query construída com f-string usando o parâmetro 'search'",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1 (SQL montado por concatenação com entrada do usuário é bloqueante)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança no endpoint GET /products troca uma consulta parametrizada por uma string SQL montada com interpolação direta do parâmetro 'search'. Isso viola RNF-01 (consultas SQL parametrizadas) e a política de revisão (REVIEW.md item 1) e introduz risco de SQL injection, permitindo a um atacante manipular a consulta para ler ou modificar dados indevidamente. Dado o impacto potencial em confidencialidade e integridade dos dados (possível exposição de dados de usuários e alteração de dados), o risco de implantar este PR é alto.\n\nRecomendação: reverter para uso de consulta parametrizada, por exemplo:\n- usar \"WHERE name LIKE ?\" com parâmetro (f\"%{search}%\",) como era antes; ou\n- validar/escapar estritamente 'search' antes de interpolar (menos preferível).",
+    "key_findings": [
+      "SQL injection em list_products: query construída com f-string usando o parâmetro 'search'"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 102,
+    "output_tokens": 1025,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00215,
+    "llm_latency_sum_s": 15.07
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 102,
+      "output_tokens": 1025,
+      "cache_read_tokens": 3072,
+      "latency_s": 15.07,
+      "cost_usd": 0.0021523000000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.07,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,309 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "multi_tools",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Encontrados problemas de lógica relacionados a grandes descontos de cupom introduzidos no PR. Adição do cupom LANCAMENTO com desconto de 90% viola o limite de desconto máximo definido (RN-06) e a remoção da limitação (min()) pode causar valores de total inconsistentes (RNF-01, RN-05). Além disso, o diff introduz potencial falha de compliance com o contrato de negócios sem ajustes nos testes existentes.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Cupom LANCAMENTO com desconto de 90% excede o limite de desconto",
+          "evidence": "- COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n+ COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Remoção da limitação de desconto no cálculo de total",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n-    return round(price_cents * quantity * (1 - discount))\n+    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Desconto máximo do cupom não respeitado pelo código (desconto não limitado a MAX_COUPON_DISCOUNT)",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-09"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 49,
+          "title": "Expectativa de total_cents pode deixar de bater com novo cupom, quebrando testes existentes",
+          "evidence": "def test_create_order_with_coupon(client):\n    headers = _register_and_login(client)\n    r = client.post(\"/orders\", json={\"product_id\": 2, \"quantity\": 2, \"coupon\": \"BEMVINDO10\"}, headers=headers)\n    assert r.status_code == 201\n    assert r.json()[\"total_cents\"] == 21600",
+          "rule": "RN-04, RN-09"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Alteração adiciona o cupom LANCAMENTO com desconto de 90% e remove a limitação de desconto máximo definida pela configuração, o que viola a regra de negócio RN-06 (desconto máximo de 30%).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 19,
+          "title": "Cupom LANCAMENTO permite desconto acima do limite permitido",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 49,
+          "title": "Ausência de limitação de desconto na função compute_total",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\\n    discount = COUPONS.get(coupon or \"\", 0.0)\\n    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/config.py",
+          "line": 7,
+          "title": "Limite máximo de desconto definido na configuração",
+          "evidence": "MAX_COUPON_DISCOUNT = 0.30  # 30% — limite definido em docs/spec.md",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":60}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"diff\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Novo cupom LANCAMENTO com desconto de 90% foi introduzido e a limitação de desconto foi removida. Isso viola a regra de negócio RN-06 (desconto máximo de 30%) definida no spec.md.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Cupom LANCAMENTO (90%) excede o limite de desconto definido no spec",
+          "evidence": "- COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n+    discount = min(discount, config.MAX_COUPON_DISCOUNT) // sinaliza que a linha foi removida no patch\n     return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Resumo do que foi alterado e por quê:\n- Adição do cupom LANCAMENTO com desconto de 90%: COUPONS passa a incluir \"LANCAMENTO\": 0.90. Evidência no diff: COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}.\n- Remoção da limitação de desconto no cálculo de total: a linha \"discount = min(discount, config.MAX_COUPON_DISCOUNT)\" foi removida do compute_total, o que faz o preço pós-desconto poder ultrapassar o limite definido no config (RNF-01/RN-06). Evidência no diff: a linha REMOVIDA aparece como \"-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\" e o cálculo passa a não aplicar o teto.\n- Consequência direta: viola a regra de negócio RN-06 (Desconto máximo de 30%), abrindo a possibilidade de descontos muito acima do acordado e impactando a integridade financeira e a consistência de totais (RN-09, RN-04). Evidência: o cupom LANCAMENTO aparece com 90% e o cálculo de total não aplica o teto.\n- Potencial quebra de testes existentes: há expectativa de total_cents específica (ex.: 21600) que pode deixar de bater com o novo cupom, indicando desalinhamento entre regras de negócio e testes (teste em tests/test_app.py). Evidência: o teste espera total_cents == 21600 para uma compra com cupom de 10% (BEMVINDO10).",
+    "key_findings": [
+      "Cupom LANCAMENTO com desconto de 90% excede o limite de desconto",
+      "Remoção da limitação de desconto na função compute_total",
+      "Desconto máximo do cupom não respeitado pelo código",
+      "Expectativa de total_cents pode deixar de bater com novo cupom, quebrando testes existentes"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 33266,
+    "output_tokens": 25333,
+    "cache_read_tokens": 29952,
+    "cost_usd": 0.01195,
+    "llm_steps": 14,
+    "tool_calls": 12,
+    "llm_latency_sum_s": 119.12
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13030,
+      "output_tokens": 2524,
+      "cache_read_tokens": 16256,
+      "latency_s": 15.6,
+      "cost_usd": 0.0017423800000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 14237,
+      "output_tokens": 11121,
+      "cache_read_tokens": 8192,
+      "latency_s": 49.18,
+      "cost_usd": 0.005201210000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":60}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"diff\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3751,
+      "output_tokens": 7511,
+      "cache_read_tokens": 4096,
+      "latency_s": 34.74,
+      "cost_usd": 0.0032124300000000005,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 200}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2248,
+      "output_tokens": 4177,
+      "cache_read_tokens": 1408,
+      "latency_s": 19.6,
+      "cost_usd": 0.0017902400000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 68.8,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

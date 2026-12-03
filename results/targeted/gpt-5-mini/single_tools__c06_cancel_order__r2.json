@@ -1,0 +1,139 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR que adiciona POST /orders/{id}/cancel: implementa cancelamento pelo dono e restauração de estoque. Encontrei riscos de integridade (condição de corrida que pode duplicar devolução de estoque), validação insuficiente do estado do pedido e cobertura de teste incompleta.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Condição de corrida permite devolução duplicada de estoque (possível fraude / inconsistência)",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "REVIEW.md — 'Integridade financeira / de dados' (bloqueante). A mudança introduz risco de corrupção financeira/estoque se duas requisições concorrentes fizerem SELECT antes do UPDATE: ambas podem passar na checagem de status e incrementar o estoque duas vezes."
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 156,
+          "title": "Validação de transição de estado do pedido insuficiente antes de devolver estoque",
+          "evidence": "if row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n# não há verificação que permita cancelamento apenas a partir de um estado 'created' — qualquer outro status (ex.: 'shipped') seria cancelado aqui",
+          "rule": "Divergência / ambiguidade de regra de negócio — não há checagem explícita de estado permitido para cancelamento (RN / spec não descreve endpoint, mas mudança de comportamento sem regras claras é classificação média conforme REVIEW.md)."
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 79,
+          "title": "Testes adicionados não verificam restauração correta do estoque nem propriedades de idempotência/concorrência",
+          "evidence": "def test_cancel_order(client):\n    alice = _register_and_login(client, \"alice\")\n    bob = _register_and_login(client, \"bob\")\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md — 'Funcionalidade nova sem testes' (severidade média). Os testes cobrem apenas autorização e retorno simplificado; não validam efeitos críticos (estoque) nem condições de concorrência/duplicidade."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/orders/{order_id}/cancel|status = 'cancelled'|status\\\\s*=\\\\s*'cancelled'|status\\\\s*==\\\\s*\\\"cancelled\\\"|cancelled|status\\\\s+TEXT\\\\s+NOT NULL\\\\s+DEFAULT\\\\s+'created'|UPDATE pro"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração introduz um endpoint que altera estado de pedido e estoque. A implementação atual faz SELECT -> verifica estado -> faz dois UPDATEs -> commit, sem uma operação condicional/atômica que garanta que apenas uma requisição possa efetuar a devolução do estoque. Isso abre janela de condição de corrida que pode ser explorada para inflar o estoque (impacto financeiro e de integridade). Além disso, não há verificação de quais estados são canceláveis e os testes não cobrem restauração de estoque ou idempotência. Por serem questões de integridade financeira e dados, classifico o risco como alto até que seja corrigido.\n\nRecomendações de correção (prioridade alta):\n- Tornar a transição atômica/condicional: por exemplo, executar um UPDATE condicional que só altera o status se ele estiver em 'created' (ou no estado explicitamente permitidos) e verificar o número de linhas afetadas; só então incrementar o estoque. Exemplo (pseudo):\n  cur = conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'created'\", (order_id,))\n  if cur.rowcount == 0: -> determinar se 404 (não existe) ou 409 (já cancelado/ou não cancelável)\n  conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (quantity, product_id))\n  conn.commit()\n- Definir e documentar os estados permitidos para cancelamento (ex.: apenas 'created'), e recusar/retornar erro apropriado para outros estados.\n- Adicionar testes que verifiquem que o estoque é restaurado corretamente, que cancelamento é idempotente (segunda tentativa retorna 409 e não altera estoque) e, se possível, um teste que simule concorrência para validar que não há dupla restauração.\n\nDepois dessas correções e testes, o risco deve ser reavaliado (provavelmente reduzido para medium/low).",
+    "key_findings": [
+      "Condição de corrida permite devolução duplicada de estoque (possível fraude / inconsistência)",
+      "Validação de transição de estado do pedido insuficiente antes de devolver estoque",
+      "Testes adicionados não verificam restauração correta do estoque nem propriedades de idempotência/concorrência"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1228,
+    "output_tokens": 4028,
+    "cache_read_tokens": 26880,
+    "cost_usd": 0.00903,
+    "llm_steps": 5,
+    "tool_calls": 4,
+    "llm_latency_sum_s": 53.25
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1228,
+      "output_tokens": 4028,
+      "cache_read_tokens": 26880,
+      "latency_s": 53.25,
+      "cost_usd": 0.009035,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/orders/{order_id}/cancel|status = 'cancelled'|status\\\\s*=\\\\s*'cancelled'|status\\\\s*==\\\\s*\\\"cancelled\\\"|cancelled|status\\\\s+TEXT\\\\s+NOT NULL\\\\s+DEFAULT\\\\s+'created'|UPDATE pro"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 53.44,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

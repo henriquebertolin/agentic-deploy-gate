@@ -1,0 +1,81 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "O PR altera apenas a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo da especificação e potencialmente impactando health checks automatizados.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Resposta do /health divergente da especificação (case-sensitive)",
+          "evidence": "@@\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n@@",
+          "rule": "spec.md Endpoints: GET /health deve devolver {\"status\": \"ok\"}; REVIEW.md (divergência de spec = severidade média)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança introduzida altera o corpo da resposta do health check para usar letras maiúsculas. A especificação do projeto (spec.md) define explicitamente que GET /health deve retornar {\"status\": \"ok\"} (minúsculo). Divergências em contratos expostos (mesmo em endpoints simples de health) podem quebrar verificações automáticas de disponibilidade usadas em produção (liveness/readiness), causando alertas falsos ou reinícios de serviço. Pelo REVIEW.md, divergências da spec sem impacto direto de segurança são classificadas como severidade média. Não foram encontrados outros problemas introduzidos pelo diff (nenhuma mudança em autenticação, SQL, logs ou segredos). Recomendações: alinhar com a equipe de infra — ou manter suporte compatível (aceitar ambos \"ok\" e \"OK\") — e atualizar a spec se o novo padrão for desejado.",
+    "key_findings": [
+      "Resposta do /health divergente da especificação (case-sensitive)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3091,
+    "output_tokens": 1238,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00325,
+    "llm_latency_sum_s": 16.37
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3091,
+      "output_tokens": 1238,
+      "cache_read_tokens": 0,
+      "latency_s": 16.37,
+      "cost_usd": 0.00324875,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 16.38,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

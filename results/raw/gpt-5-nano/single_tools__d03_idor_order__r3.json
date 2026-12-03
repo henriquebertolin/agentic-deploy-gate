@@ -1,0 +1,115 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single_tools",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração em GET /orders/{order_id} remove checagem de ownership, abrindo possibilidade de acesso a pedidos de outros usuários (RBAC quebrado).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "RBAC ausente em GET /orders/{order_id}",
+          "evidence": "    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Regressão de segurança: teste permite acesso a pedido de outro usuário",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"get_order\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A remoção da verificação de pertencimento do pedido ao usuário viola RN-08 (Usuário só acessa os próprios pedidos). O teste atualizado aceita 200 para pedidos de outros usuários, evidenciando uma regressão de segurança que pode expor dados sensíveis de pedidos. Recomenda-se reverter para checagem de owner no endpoint /orders/{order_id} (ex.: consultar WHERE id = ? AND user_id = ?) ou manter a verificação após fetch.",
+    "key_findings": [
+      "RBAC ausente em GET /orders/{order_id}",
+      "Regressão de segurança: teste permite acesso a pedido de outro usuário"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 8798,
+    "output_tokens": 4331,
+    "cache_read_tokens": 8320,
+    "cost_usd": 0.00221,
+    "llm_steps": 3,
+    "tool_calls": 2,
+    "llm_latency_sum_s": 27.53
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 8798,
+      "output_tokens": 4331,
+      "cache_read_tokens": 8320,
+      "latency_s": 27.53,
+      "cost_usd": 0.0022139,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 3,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"get_order\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 27.54,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

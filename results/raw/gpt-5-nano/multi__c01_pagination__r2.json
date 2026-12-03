@@ -1,0 +1,122 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "multi",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Resumo: o diff adiciona paginação em GET /products com validação de limit/offset e ajusta a query para LIMIT/OFFSET, acompanhado de testes; não foram identificadas falhas de segurança ou inconsistências de dados evidentes neste diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Este diff adiciona paginação na rota GET /products, com limit/offset validados e uso de SQL parametrizado. Não foram encontrados achados de segurança introduzidos por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "PR adiciona paginação na listagem de produtos (/products) com validação de limit/offset e ajuste na query para incluir LIMIT/OFFSET.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Não foram identificados achados de alto risco. A mudança adiciona paginação em GET /products com validação de limit/offset e utiliza consultas parametrizadas, mantendo conformidade com as regras de segurança (RNF-01) e sem impactar a autenticação/controle de acesso (RN-08). Os testes cobrem o novo comportamento de paginação.",
+    "key_findings": [
+      "Validação de paginação: limite entre 1 e 100 e offset não negativo (HTTP 422) -> trecho: if not 1 <= limit <= 100 or offset < 0: raise HTTPException(status_code=422, detail=\"paginação inválida\").",
+      "Consulta SQL parametrizada com LIMIT/OFFSET para /products: ORDER BY id LIMIT ? OFFSET ? com parâmetros (f\"%{search}%\", limit, offset).",
+      "Teste de paginação adicionado: test_products_pagination verifica retorno de IDs [2,3] e que limite=0 resulta em 422."
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:34:00",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 630,
+    "output_tokens": 12508,
+    "cache_read_tokens": 14208,
+    "cost_usd": 0.00511,
+    "llm_latency_sum_s": 46.4
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 84,
+      "output_tokens": 4495,
+      "cache_read_tokens": 4096,
+      "latency_s": 16.17,
+      "cost_usd": 0.0018226800000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 105,
+      "output_tokens": 2171,
+      "cache_read_tokens": 4096,
+      "latency_s": 8.33,
+      "cost_usd": 0.0008941300000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 103,
+      "output_tokens": 3187,
+      "cache_read_tokens": 4096,
+      "latency_s": 11.97,
+      "cost_usd": 0.0013004300000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 338,
+      "output_tokens": 2655,
+      "cache_read_tokens": 1920,
+      "latency_s": 9.93,
+      "cost_usd": 0.0010885,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 26.11,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

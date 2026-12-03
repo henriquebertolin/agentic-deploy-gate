@@ -1,0 +1,129 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single_tools",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Correção necessária: health endpoint retorna 'OK' maiúsculo em vez de 'ok' conforme spec e testes.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check diverge do spec/testes: retorno de status em maiúsculas",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -60,11 +60,11 @@\n \n \n # ---------- rotas ----------\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n \n",
+          "rule": "SPEC-Health-Response"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O endpoint de health check precisa manter o contrato público: conforme docs/spec.md e os testes, o retorno esperado é {'status': 'ok'}. A mudança para 'OK' quebra esse contrato, quebrando testes automatizados e o health-check de deploy. Recomendado revertê-lo para 'ok' ou atualizar spec/testes de forma alinhada.",
+    "key_findings": [
+      "Health check diverge do spec/testes: retorno de status em maiúsculas"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 11825,
+    "output_tokens": 5420,
+    "cache_read_tokens": 17408,
+    "cost_usd": 0.00285,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 31.76
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 11825,
+      "output_tokens": 5420,
+      "cache_read_tokens": 17408,
+      "latency_s": 31.76,
+      "cost_usd": 0.00284629,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 31.76,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

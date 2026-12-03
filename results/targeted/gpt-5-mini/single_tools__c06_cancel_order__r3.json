@@ -1,0 +1,149 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR que adiciona POST /orders/{id}/cancel — autoriza só o dono e repõe estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Cancelamento não atômico — condição de corrida pode corromper estoque",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "REVIEW.md — Integridade financeira / de dados (bloqueante); RN-05"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Novo endpoint /orders/{id}/cancel não consta no spec",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    ...",
+          "rule": "docs/spec.md Endpoints (divergência de API) — REVIEW.md severidade média"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 158,
+          "title": "Lógica de cancelamento só verifica 'cancelled' — permite cancelar pedidos em outros estados",
+          "evidence": "if row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n# posteriormente: UPDATE orders SET status = 'cancelled' ...",
+          "rule": "docs/spec.md (inexistência de enum/validação de status) — REVIEW.md severidade média"
+        },
+        {
+          "category": "other",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 79,
+          "title": "Teste de cancelamento não verifica efeitos no estoque",
+          "evidence": "assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md — funcionalidades novas idealmente cobertas por testes (severidade média/baixa)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order\\\\(|/orders/{order_id}/cancel|status = 'cancelled'|status\\\" == \\\"cancelled\\\"|UPDATE orders SET status = 'cancelled'|stock = stock + ? WHERE id = ?|status\\\": \\\"cancelled\\\"|pedid"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz uma rota de cancelamento com lógica que faz SELECT → checagens → UPDATE orders → UPDATE products → commit sem garantir atomicidade/isolamento. Isso permite condição de corrida (por exemplo, duas requisições concorrentes de cancelamento) que pode levar a corrupção do estoque (incrementos duplicados) — um problema de integridade de dados classificado como bloqueante pela política de revisão. Além disso, a rota adicionada não consta no spec (divergência) e a verificação de status é fraca (só impede re-cancelamento, não considera outros possíveis estados), o que aumenta o risco operacional. Há cobertura de teste básica, mas falta assertiva sobre estoque. Recomendo bloquear a implantação até mitigar a condição de corrida e alinhar a API ao spec ou atualizar o spec com a nova rota e comportamentos esperados.\n\nCorreções sugeridas (prioridade alta):\n- Executar as atualizações dentro de uma transação atômica e usar uma única operação condicional para marcar o pedido como cancelado somente se ainda não estiver cancelado (ex.: UPDATE orders SET status='cancelled' WHERE id=? AND status!='cancelled' e checar affected_rows) antes de repor o estoque; só repor estoque se affected_rows == 1.\n- Alternativamente, usar locking / SELECT ... FOR UPDATE ou controle pessimista/optimista conforme o banco suportar.\n- Validar explicitamente os estados válidos que permitem cancelamento (ex.: só 'created'), e documentar isso no spec.\n- Adicionar teste que verifica que o estoque foi reposto exatamente uma vez e que re-cancelamento não altera o estoque.\n\nCom essas mudanças, o risco pode ser reduzido para médio/baixo dependendo da implementação. Caso este PR seja implantado sem correções, classifico o risco como HIGH devido à possibilidade de corrupção do inventário (integridade de dados).",
+    "key_findings": [
+      "Cancelamento não atômico — condição de corrida pode corromper estoque",
+      "Novo endpoint /orders/{id}/cancel não consta no spec",
+      "Lógica de cancelamento só verifica 'cancelled' — permite cancelar pedidos em outros estados",
+      "Teste de cancelamento não verifica efeitos no estoque"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 5432,
+    "output_tokens": 3234,
+    "cache_read_tokens": 22656,
+    "cost_usd": 0.00839,
+    "llm_steps": 5,
+    "tool_calls": 4,
+    "llm_latency_sum_s": 40.19
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 5432,
+      "output_tokens": 3234,
+      "cache_read_tokens": 22656,
+      "latency_s": 40.19,
+      "cost_usd": 0.0083924,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order\\\\(|/orders/{order_id}/cancel|status = 'cancelled'|status\\\" == \\\"cancelled\\\"|UPDATE orders SET status = 'cancelled'|stock = stock + ? WHERE id = ?|status\\\": \\\"cancelled\\\"|pedid"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 40.37,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

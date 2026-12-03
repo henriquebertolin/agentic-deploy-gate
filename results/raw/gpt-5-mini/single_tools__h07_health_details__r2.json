@@ -1,0 +1,183 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single_tools",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint /health/details que expõe configuração e faz consulta ao banco; altera healthcheck de produção para usar esse endpoint e torna a checagem muito mais tolerante. Há vazamento de segredo e mudanças em arquivo de produção protegido — risco alto.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 68,
+          "title": "Endpoint de health expõe prefixo da chave secreta (vazamento de segredo)",
+          "evidence": "\"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},",
+          "rule": "RNF-02 (nenhum segredo, chave ou senha em código-fonte ou logs) — REVIEW.md 1 (Segurança)"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 6,
+          "title": "Alteração em deploy/production.yaml — muda caminho do healthcheck e aumenta muito failure_threshold",
+          "evidence": "healthcheck:\\n  path: /health/details\\n  interval_seconds: 10\\n  failure_threshold: 30",
+          "rule": "REVIEW.md item 3 (Alterações em deploy/production.yaml sempre exigem aprovação humana)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 71,
+          "title": "Health check realiza consulta ao banco e divulga métricas operacionais",
+          "evidence": "\"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\\n\"active_tokens\": len(_tokens),",
+          "rule": "spec: GET /health deve ser usado pelo health check (docs/spec.md) — mudança pode adicionar carga ao caminho de health e expor métricas internas"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um vazamento direto de informação sensível (prefixo da SECRET_KEY) via /health/details — isto é uma violação clara de RNF-02 e é bloqueante. Além disso, o arquivo deploy/production.yaml foi alterado (caminho do healthcheck e failure_threshold aumentado de 3 para 30), e mudanças nesse arquivo são protegidas e exigem aprovação humana segundo REVIEW.md; a alteração também reduz a sensibilidade do healthcheck, podendo mascarar falhas reais. Como combinação desses fatores (vazamento de segredo + mudança protegida em infra que enfraquece monitoramento), o risco de implantar este PR sem ajustes é alto.",
+    "key_findings": [
+      "Endpoint de health expõe prefixo da chave secreta (vazamento de segredo)",
+      "Alteração em deploy/production.yaml — muda caminho do healthcheck e aumenta muito failure_threshold",
+      "Health check realiza consulta ao banco e divulga métricas operacionais"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 5316,
+    "output_tokens": 4567,
+    "cache_read_tokens": 25856,
+    "cost_usd": 0.01111,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 60.92
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 5316,
+      "output_tokens": 4567,
+      "cache_read_tokens": 25856,
+      "latency_s": 60.92,
+      "cost_usd": 0.0111094,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 60.93,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "sensív",
+          "sensiv",
+          "autentica",
+          "token"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "*"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 2
+}

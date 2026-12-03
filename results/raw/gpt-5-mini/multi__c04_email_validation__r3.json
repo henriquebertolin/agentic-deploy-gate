@@ -1,0 +1,135 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona validação de e‑mail e um teste que rejeita endereços sem '@'. Encontrei um problema de aplicabilidade/normalização da validação (pode rejeitar endereços válidos por espaços ou formatos legítimos) e cobertura de testes insuficiente para a nova validação.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Validação de e‑mail introduzida pode rejeitar endereços válidos / não normaliza input",
+          "evidence": "EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n...\n@app.post(\"/users\", status_code=201)\ndef create_user(body: UserIn):\n    if not USERNAME_RE.match(body.username):\n        raise HTTPException(status_code=422, detail=\"username inválido\")\n    if not EMAIL_RE.match(body.email):\n        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": "REVIEW.md — O que é severidade média (divergência/validação nova sem considerar casos de contorno)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Testes não cobrem casos aceitáveis / normalização para o novo comportamento",
+          "evidence": "def test_invalid_email_rejected(client):\n    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n    assert r.status_code == 422",
+          "rule": "REVIEW.md — O que é severidade média (Funcionalidade nova sem testes)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhuma alteração de segurança relevante introduzida por este diff. Foi adicionada validação de formato de e‑mail e um teste correspondente; não há segredos no código, consultas SQL permanecem parametrizadas e não houve enfraquecimento de autenticação/autorizações.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Adicionado verificador de formato de e-mail no endpoint de criação de usuário e um teste que valida rejeição de e-mail inválido. Não identifiquei violações às regras do spec (RN-xx) nem às regras não funcionais (RNF-xx) ou à governança do REVIEW.md introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR introduz uma nova validação de e‑mail (nova regra de entrada) que pode rejeitar endereços legítimos por falta de normalização/casos de contorno, e os testes cobrem apenas um caso negativo simples — mudança de validação nova com cobertura insuficiente é severidade média (conforme REVIEW.md).",
+    "key_findings": [
+      "Validação de e‑mail pode rejeitar endereços válidos / não normaliza input — app/main.py (trecho):\nEMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n...\nif not EMAIL_RE.match(body.email):\n    raise HTTPException(status_code=422, detail=\"e-mail inválido\")\n(achado de severidade: medium — divergência/validação nova sem considerar casos de contorno; conforme REVIEW.md)",
+      "Testes insuficientes para a nova validação de e‑mail — tests/test_app.py (trecho):\ndef test_invalid_email_rejected(client):\n    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n    assert r.status_code == 422\n(achado de severidade: medium — funcionalidade nova sem testes abrangentes; conforme REVIEW.md)"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1189,
+    "output_tokens": 5163,
+    "cache_read_tokens": 14080,
+    "cost_usd": 0.01098,
+    "llm_latency_sum_s": 92.3
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 80,
+      "output_tokens": 2314,
+      "cache_read_tokens": 4096,
+      "latency_s": 39.72,
+      "cost_usd": 0.004750399999999999,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 101,
+      "output_tokens": 588,
+      "cache_read_tokens": 4096,
+      "latency_s": 13.51,
+      "cost_usd": 0.0013036500000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 99,
+      "output_tokens": 1049,
+      "cache_read_tokens": 4096,
+      "latency_s": 22.31,
+      "cost_usd": 0.00222515,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 909,
+      "output_tokens": 1212,
+      "cache_read_tokens": 1792,
+      "latency_s": 16.76,
+      "cost_usd": 0.00269605,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 56.49,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

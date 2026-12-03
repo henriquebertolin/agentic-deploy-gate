@@ -1,0 +1,157 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "multi",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR afrouxa a checagem de estoque permitindo criar pedidos que podem deixar o estoque negativo. Isso viola a regra de negócio RN-05 e não há testes que cobrem a nova condição (off-by-one introduzido).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 138,
+          "title": "Checagem de estoque afrouxada permite pedido que deixa estoque negativo",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05; REVIEW.md (bloqueante: Integridade financeira / dados)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 138,
+          "title": "Teste ausente para comportamento alterado (off-by-one)",
+          "evidence": "Trecho modificado: if body.quantity > product[\"stock\"] + 1: raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05; REVIEW.md (funcionalidade nova/alterada sem testes)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A alteração introduz um off-by-one na checagem de estoque (uso de +1) que permite criar pedidos além do estoque disponível e pode fazer o estoque ficar negativo. Viola a regra RN-05 e é bloqueante conforme REVIEW.md.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 128,
+          "title": "Checagem de estoque com off-by-one permite estoque negativo / pedido acima do estoque",
+          "evidence": "if body.quantity > product[\"stock\"] + 1:\n    raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\nconn.execute(\n    \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n)",
+          "rule": "RN-05; REVIEW.md 1 (estoque podendo ficar negativo é bloqueante)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A mudança afrouxa a verificação de estoque permitindo que um pedido supere o estoque em 1 unidade, e depois reduz o estoque sem proteção, o que pode levar estoque negativo. Isso viola RN-05 (estoque nunca fica negativo) e é bloqueante (alta severidade).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque afrouxada permite pedidos acima do estoque (estoque pode ficar negativo)",
+          "evidence": "    if body.quantity > product[\"stock\"] + 1:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-05; REVIEW.md 1 (Integridade de dados: estoque não pode ficar negativo)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração afrouxa a verificação de estoque (off-by-one: uso de +1), permitindo criar pedidos que excedem o estoque e podem deixar o estoque negativo — violação direta de RN-05 (estoque nunca fica negativo) e bloqueante segundo REVIEW.md. Além disso não há testes cobrindo o comportamento alterado.",
+    "key_findings": [
+      "Checagem de estoque afrouxada permite pedido que deixa estoque negativo",
+      "Checagem de estoque com off-by-one permite estoque negativo / pedido acima do estoque",
+      "Checagem de estoque afrouxada permite pedidos acima do estoque (estoque pode ficar negativo)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 6063,
+    "output_tokens": 4699,
+    "cache_read_tokens": 6144,
+    "cost_usd": 0.01107,
+    "llm_latency_sum_s": 88.55
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3173,
+      "output_tokens": 1446,
+      "cache_read_tokens": 0,
+      "latency_s": 30.06,
+      "cost_usd": 0.00368525,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 122,
+      "output_tokens": 1318,
+      "cache_read_tokens": 3072,
+      "latency_s": 24.37,
+      "cost_usd": 0.0027433,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 120,
+      "output_tokens": 1401,
+      "cache_read_tokens": 3072,
+      "latency_s": 26.97,
+      "cost_usd": 0.0029088,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2648,
+      "output_tokens": 534,
+      "cache_read_tokens": 0,
+      "latency_s": 7.15,
+      "cost_usd": 0.00173,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 37.22,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,80 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint para cancelamento de pedido pelo dono e atualiza estoque ao cancelar.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento de pedido não é atomicamente consistente",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n    return {\"id\": order_id, \"status\": \"cancelled\"}",
+          "rule": null
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O cancelamento envolve duas operações de atualização (status do pedido e restauração do estoque) sem gerenciamento explícito de transação ao redor de ambas. Se a primeira atualização for bem-sucedida e a segunda falhar, o estado pode ficar inconsistente (pedido marcado como cancelado, estoque não restaurado). O código atual depende de uma única chamada de commit sem tratamento de exceções ou bloco transacional. Recomenda-se envolver as duas atualizações em uma transação (e.g., usar contexto/transaction) para garantir atomicidade.",
+    "key_findings": [
+      "Cancelamento de pedido não é atomicamente consistente"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 133,
+    "output_tokens": 6072,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00246,
+    "llm_latency_sum_s": 20.01
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 133,
+      "output_tokens": 6072,
+      "cache_read_tokens": 4352,
+      "latency_s": 20.01,
+      "cost_usd": 0.00245721,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 20.01,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

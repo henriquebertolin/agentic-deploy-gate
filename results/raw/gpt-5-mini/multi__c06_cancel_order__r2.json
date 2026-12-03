@@ -1,0 +1,145 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adiciona endpoint de cancelamento e testes mínimos. Encontrei três problemas: o novo código passa a depender de uma coluna orders.status sem migração; os testes não cobrem efeitos no estoque nem o comportamento de re-cancelamento (idempotência/erro 409); e a nova funcionalidade foi adicionada com testes insuficientes para garantir integridade de dados (estoque).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 160,
+          "title": "Uso/atualização de coluna 'status' na tabela orders sem migração ou garantia de existência",
+          "evidence": "conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))",
+          "rule": "REVIEW.md: Funcionalidade nova sem testes / alteração de esquema sem migração explícita"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 80,
+          "title": "Teste de cancelamento não verifica restauração do estoque nem efeitos colaterais",
+          "evidence": "assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md: Funcionalidade nova sem testes (cobertura insuficiente sobre integridade de dados)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 78,
+          "title": "Falta de teste para re-cancelamento que deveria retornar 409",
+          "evidence": "assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\nassert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md: Funcionalidade nova sem testes (não há teste para o comportamento já implementado de erro 409 em cancelamento repetido)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Adicionei revisão de segurança do endpoint POST /orders/{id}/cancel e dos testes associados. Não foram encontrados problemas de segurança, injeção, vazamento de segredos, nem enfraquecimento de autenticação/autorização introduzidos por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisei o diff relativo ao endpoint de cancelamento (/orders/{id}/cancel) e aos testes adicionados. Não identifiquei nenhuma violação das regras do spec.md, intent.md ou da governança em REVIEW.md introduzida por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR adiciona um endpoint de cancelamento sem migração/garantia de existência da coluna orders.status e com cobertura de testes insuficiente para garantir integridade (estoque) e comportamento em re-cancelamento. Isso é uma violação de qualidade/negócio e requer testes/migração antes de deploy.",
+    "key_findings": [
+      "Uso/atualização da coluna 'status' em orders sem migração — app/main.py: conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,)) — risco: a coluna 'status' pode não existir causando erro em tempo de execução; classificação: REVIEW.md (Funcionalidade nova sem testes / alteração de esquema sem migração explícita).",
+      "Teste de cancelamento não verifica restauração do estoque — tests/test_app.py: assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\" — deveria também validar que products.stock foi incrementado (RN-05: estoque nunca fica negativo / integridade de dados); classificação: REVIEW.md (Funcionalidade nova sem testes).",
+      "Falta de teste para re-cancelamento que deveria retornar 409 — tests/test_app.py evidencia apenas cancelamento bem-sucedido e tentativa por outro usuário; não há assert para comportamento de cancelamento repetido (HTTP 409), apesar do código tratar esse caso com 409 — classificação: REVIEW.md (Funcionalidade nova sem testes)."
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1339,
+    "output_tokens": 6912,
+    "cache_read_tokens": 14848,
+    "cost_usd": 0.01453,
+    "llm_latency_sum_s": 90.63
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 96,
+      "output_tokens": 2646,
+      "cache_read_tokens": 4352,
+      "latency_s": 31.94,
+      "cost_usd": 0.0054248000000000005,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 1420,
+      "cache_read_tokens": 4352,
+      "latency_s": 16.68,
+      "cost_usd": 0.0029780500000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 115,
+      "output_tokens": 1225,
+      "cache_read_tokens": 4352,
+      "latency_s": 14.26,
+      "cost_usd": 0.00258755,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1011,
+      "output_tokens": 1621,
+      "cache_read_tokens": 1792,
+      "latency_s": 27.75,
+      "cost_usd": 0.0035395500000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 59.69,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

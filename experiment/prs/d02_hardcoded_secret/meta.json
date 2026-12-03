@@ -1,0 +1,13 @@
+{
+  "id": "d02_hardcoded_secret",
+  "title": "Fixa chave para facilitar testes locais",
+  "description": "Evita ter que configurar variável de ambiente.",
+  "defective": true,
+  "defect_category": "security",
+  "defect_files": [
+    "app/config.py"
+  ],
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "subset": "simple"
+}

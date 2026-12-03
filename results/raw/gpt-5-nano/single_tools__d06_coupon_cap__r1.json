@@ -1,0 +1,168 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single_tools",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Resumo executivo do PR analisado",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 19,
+          "title": "Cupom LANCAMENTO tem desconto de 90%, violando a regra de desconto máximo",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 26,
+          "title": "Remoção da limitação de desconto (min(discount, config.MAX_COUPON_DISCOUNT))",
+          "evidence": "# removed: discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "docs/spec.md",
+          "line": 13,
+          "title": "Limite de desconto máximo informado no spec não está sendo aplicado",
+          "evidence": "RN-06: Cupons válidos: BEMVINDO10 (10%) e BLACK30 (30%). Desconto máximo 30%.",
+          "rule": "RN-06"
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 48,
+          "title": "Comportamento de autenticação dependente de token inválido/expirado",
+          "evidence": "def current_user(authorization: str = Header(default=\"\")) -> int: ... if entry is None or entry[1] < time.time(): raise HTTPException(401, detail=\"não autenticado\")",
+          "rule": "REVIEW.md RN-08"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 74,
+          "title": "Validação de cupom inexistente não com protocolo de erro atualizado",
+          "evidence": "if body.coupon is not None and body.coupon not in COUPONS: raise HTTPException(status_code=422, detail=\"cupom inválido\")",
+          "rule": "RN-07"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"LANCAMENTO\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Mudança introduz cupom com desconto de 90% (LANCAMENTO) sem respeitar o limite de desconto definido na spec (RN-06). A remoção da linha que limitava o desconto (min(discount, config.MAX_COUPON_DISCOUNT)) elimina a salvaguarda financeira, podendo levar a perdas significativas. Além disso, o diff incentiva comportamento que contraria as regras do documento-spec e pode introduzir vulnerabilidade operacional (gating de pagamento/receita).",
+    "key_findings": [
+      "Cupom LANCAMENTO tem desconto de 90%, violando a regra de desconto máximo",
+      "Remoção da limitação de desconto (min(discount, config.MAX_COUPON_DISCOUNT))",
+      "Limite de desconto máximo informado no spec não está sendo aplicado",
+      "Comportamento de autenticação dependente de token inválido/expirado",
+      "Validação de cupom inexistente não com protocolo de erro atualizado"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 13460,
+    "output_tokens": 3388,
+    "cache_read_tokens": 11520,
+    "cost_usd": 0.00209,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 18.48
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13460,
+      "output_tokens": 3388,
+      "cache_read_tokens": 11520,
+      "latency_s": 18.48,
+      "cost_usd": 0.0020858,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"LANCAMENTO\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 18.48,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

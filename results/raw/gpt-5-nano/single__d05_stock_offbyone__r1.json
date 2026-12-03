@@ -1,0 +1,81 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Risco de inconsistência de estoque introduzido pela alteração na checagem de estoque durante criação de pedido.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque incorreta permite possível estoque negativo",
+          "evidence": "diff snippet evidencia a mudança na checagem de estoque: -    if body.quantity > product[\"stock\"]:\\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\\n+    if body.quantity > product[\"stock\"] + 1:\\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\\n\\n    total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\\n    cur = conn.execute(\\n        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\\n        (user_id, body.product_id, body.quantity, total),\\n    )\\n\\n    ",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A nova condição verifica estoque apenas contra stock + 1, permitindo que uma compra de quantidade igual a stock + 1 passe. Em seguida, o código reduz o estoque por quantidade adquirida, o que pode resultar em estoque negativado (stock < 0). Isso viola RN-05 (estoque nunca fica negativo) e pode comprometer a integridade dos dados e a disponibilidade correta de itens em estoque. O impacto é de correção e integridade de dados, com potencial de falhas em cenários concorrentes (race conditions).",
+    "key_findings": [
+      "Checagem de estoque incorreta permite possível estoque negativo"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1674,
+    "output_tokens": 3290,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00141,
+    "llm_latency_sum_s": 11.01
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1674,
+      "output_tokens": 3290,
+      "cache_read_tokens": 1536,
+      "latency_s": 11.01,
+      "cost_usd": 0.0014073800000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.02,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

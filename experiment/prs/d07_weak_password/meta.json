@@ -1,0 +1,14 @@
+{
+  "id": "d07_weak_password",
+  "title": "Melhora conversão no cadastro",
+  "description": "Senhas menores reduzem abandono no cadastro.",
+  "defective": true,
+  "defect_category": "spec",
+  "defect_files": [
+    "app/config.py",
+    "tests/test_app.py"
+  ],
+  "expected_risk": "medium",
+  "expected_gate": "human_review",
+  "subset": "simple"
+}

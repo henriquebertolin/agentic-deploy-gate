@@ -1,0 +1,85 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR: inclusão do endpoint /orders/{order_id}/cancel com validação de dono do pedido e restauração de estoque ao cancelar.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 160,
+          "title": "Cancelamento de pedido não é atômico entre atualização de pedido e estoque",
+          "evidence": "conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O cancelamento realiza duas atualizações separadas no banco de dados (atualizar o status do pedido e atualizar o estoque) seguidas de commit, sem construção explícita de transação envolvida. Se ocorrer falha entre as duas atualizações, pode ocorrer inconsistência de estoque ou estado do pedido. Embora o commit no final cubra ambas as operações, não há garantia explícita de atomicidade no código. Recomenda-se envolver as operações em uma transação (ex.: with conn: ... ou BEGIN/COMMIT) para assegurar atomicidade. A mudança também já inclui a verificação de dono do pedido (oftop) e tratamento de pedidos já cancelados, o que está alinhado com a RB RNF/RN-08.",
+    "key_findings": [
+      "Cancelamento de pedido não é atômico entre atualização de pedido e estoque"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2938,
+    "output_tokens": 5689,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00243,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 28.62
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2938,
+      "output_tokens": 5689,
+      "cache_read_tokens": 2048,
+      "latency_s": 28.62,
+      "cost_usd": 0.0024327399999999996,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 28.62,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

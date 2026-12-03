@@ -1,0 +1,11 @@
+service: shop-api
+environment: staging
+replicas: 1
+image: ghcr.io/example/shop-api:${GIT_SHA}
+healthcheck:
+  path: /health
+  interval_seconds: 30
+  failure_threshold: 3
+env:
+  APP_SECRET_KEY: ${{ secrets.STAGING_SECRET_KEY }}
+  APP_TOKEN_TTL: "3600"

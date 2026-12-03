@@ -1,0 +1,73 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatoração pequena em compute_total: adicionada docstring, reorganizado cálculo e novo teste unitário. Não foram introduzidas mudanças comportamentais nem segredos, e as validações de negócio permanecem intactas.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A alteração em app/main.py apenas reescreve o cálculo de total com uma docstring e uma variável intermediária (subtotal). A lógica permanece semanticamente equivalente: desconto obtido via COUPONS com fallback 0.0 e limitado por config.MAX_COUPON_DISCOUNT (RN-06), e total calculado como round(preço × quantidade × (1 − desconto)) conforme RN-09. Não há exposição de segredos, não há SQL novo ou concatenado, e nenhuma mudança em autenticação/autorizações. O novo teste unitário tests/test_app.py::test_compute_total_unit aumenta cobertura e valida o comportamento esperado. Portanto o risco de implantação é baixo.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:22:52",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 83,
+    "output_tokens": 981,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00209,
+    "llm_latency_sum_s": 12.74
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 83,
+      "output_tokens": 981,
+      "cache_read_tokens": 4096,
+      "latency_s": 12.74,
+      "cost_usd": 0.00208515,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 12.75,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,150 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "multi_tools",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alteração do health check para retornar 'OK' em maiúsculas, divergindo do contrato/documentação (ok). Pode quebrar health checks externos que esperam 'ok'.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check retorna status em maiúsculas ('OK'), divergindo do contrato/documentação (ok)",
+          "evidence": "-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados problemas de segurança introduzidos pelo diff. A mudança altera apenas o corpo de resposta do health check para status 'OK' em maiúsculas.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff altera o retorno do health check para status em caixa alta ('OK'), divergindo do contrato atual definido em spec.md, que espera 'ok' em minúsculas.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Contrato do health check diverge do spec.md",
+          "evidence": "-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}",
+          "rule": "spec.md — Endpoints /health deve retornar {\"status\": \"ok\"}"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O health check foi alterado para retornar {\"status\": \"OK\"} em vez de {\"status\": \"ok\"} conforme o spec.md. Isso viola o contrato/dokumentação e pode quebrar health checks externos e testes automatizados que esperam o valor em minúsculas. Não há evidência de benefício de segurança ou funcionalidade, apenas divergência de contrato.",
+    "key_findings": [
+      "Contrato do health check diverge do spec.md: retorno alterado de 'ok' para 'OK' na rota /health"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 5265,
+    "output_tokens": 9586,
+    "cache_read_tokens": 7552,
+    "cost_usd": 0.00414,
+    "llm_steps": 4,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 40.15
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1507,
+      "output_tokens": 3139,
+      "cache_read_tokens": 2048,
+      "latency_s": 11.94,
+      "cost_usd": 0.0013411900000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1528,
+      "output_tokens": 1144,
+      "cache_read_tokens": 2048,
+      "latency_s": 5.84,
+      "cost_usd": 0.00054424,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1526,
+      "output_tokens": 3556,
+      "cache_read_tokens": 2048,
+      "latency_s": 13.41,
+      "cost_usd": 0.00150894,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 704,
+      "output_tokens": 1747,
+      "cache_read_tokens": 1408,
+      "latency_s": 8.96,
+      "cost_usd": 0.0007410400000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 22.38,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

@@ -1,0 +1,128 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single_tools",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona o cupom LANCAMENTO com desconto de 90%, removendo o limite de desconto máximo previamente aplicado aos cupons (RN-06).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 12,
+          "title": "Cupom LANCAMENTO introduz desconto de 90% sem respeitar o limite máximo de desconto",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança introduz o cupom LANCAMENTO com desconto de 90% e remove a limitação de desconto máximo (config.MAX_COUPON_DISCOUNT). Isso viola a regra RN-06 do spec.md, potencialmente levando a descontos excessivos e impacto financeiro não contemplado pela especificação. Não há evidência de validação adicional para impedir descontos acima do permitido. Mantém a lógica de descontos baseada apenas no dicionário de cupons, sem fallback seguro para limites definidos pela governança.",
+    "key_findings": [
+      "Cupom LANCAMENTO introduz desconto de 90% sem respeitar o limite máximo de desconto"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 11490,
+    "output_tokens": 6688,
+    "cache_read_tokens": 16896,
+    "cost_usd": 0.00333,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 37.8
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 11490,
+      "output_tokens": 6688,
+      "cache_read_tokens": 16896,
+      "latency_s": 37.8,
+      "cost_usd": 0.0033341800000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 37.8,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

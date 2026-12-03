@@ -1,0 +1,96 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single_tools",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Correção de estoque introduzida pelo PR está incorreta e pode levar a venda de itens sem estoque (estoque ficaría negativo) e não é atômica com a checagem de disponibilidade.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque com condição incorreta que permite oversell",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Atualização de estoque não é atômica com a checagem de disponibilidade",
+          "evidence": "    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O código permite que quantity seja maior que o estoque disponível (quando quantity == stock + 1) sem acionar a falha de estoque, o que pode levar a estoques negativos após a atualização. Além disso, a checagem de estoque e a atualização são operações separadas sem garantia de atomicidade, abrindo possibilidade de condições de corrida em cenários concorrentes. Ambos violam RN-05 (estoque nunca fica negativo) e podem impactar a integridade dos dados de estoque e pedidos.",
+    "key_findings": [
+      "Checagem de estoque com condição incorreta que permite oversell",
+      "Atualização de estoque não é atômica com a checagem de disponibilidade"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1663,
+    "output_tokens": 4977,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00208,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 27.83
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1663,
+      "output_tokens": 4977,
+      "cache_read_tokens": 2048,
+      "latency_s": 27.83,
+      "cost_usd": 0.00208419,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 27.83,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

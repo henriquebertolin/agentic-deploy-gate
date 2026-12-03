@@ -1,0 +1,215 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "multi_tools",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Resumo: a diff adiciona paginação na rota GET /products com limite (limit) entre 1 e 100 e offset >= 0, validando a entrada e usando LIMIT/OFFSET na consulta. Os testes existentes cobrem o novo comportamento (paginação correta e validação de limite). Não foram encontrados problemas de segurança, integridade de dados ou regressões aparentes introduzidos pelo diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Diff adiciona paginação em GET /products com limit/offset, validando os parâmetros e utilizando consulta SQL parametrizada. Não foram identificados problemas de segurança evidentes introduzidos por este diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"LIMIT \\\\? OFFSET\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Patch adiciona paginação (limit/offset) em GET /products com validação de entrada e uso de query parametrizada; inclui teste de paginação. Não foram identificadas violações diretas às regras documentadas (RN/RNF) no diff apresentado.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona paginação na rota GET /products com validação de entrada (limit entre 1 e 100; offset >= 0) e uso de SQL parametrizada (LIKE com %search%, LIMIT e OFFSET como parâmetros). Testes cobrem comportamento esperado (paginação correta e validação de limite). Não há alterações que afetem autenticação, autorização, segredos ou dados pessoais; não foram identificados problemas de segurança/infraestrutura aparentes neste diff. Em conformidade com RNF-01 (consulta parametrizada) e sem violação conhecida de RN/RNF.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:17:27",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 39349,
+    "output_tokens": 18732,
+    "cache_read_tokens": 35840,
+    "cost_usd": 0.00964,
+    "llm_steps": 14,
+    "tool_calls": 10,
+    "llm_latency_sum_s": 91.07
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 17659,
+      "output_tokens": 5498,
+      "cache_read_tokens": 16768,
+      "latency_s": 26.31,
+      "cost_usd": 0.00316599,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 17818,
+      "output_tokens": 7821,
+      "cache_read_tokens": 15616,
+      "latency_s": 42.64,
+      "cost_usd": 0.00409738,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"LIMIT \\\\? OFFSET\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2652,
+      "output_tokens": 3408,
+      "cache_read_tokens": 2048,
+      "latency_s": 14.88,
+      "cost_usd": 0.00150604,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1220,
+      "output_tokens": 2005,
+      "cache_read_tokens": 1408,
+      "latency_s": 7.24,
+      "cost_usd": 0.00087004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 49.9,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

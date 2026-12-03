@@ -1,0 +1,258 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adicionado endpoint POST /orders/{id}/cancel e testes básicos. Encontrei um problema de integridade (race condition não tratada) que pode corromper o estoque, e testes insuficientes cobrindo a restauração de estoque e idempotência do cancelamento.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Cancelamento não atômico — possível duplicação na restauração de estoque (race condition)",
+          "evidence": "153: @app.post(\"/orders/{order_id}/cancel\")\n154: def cancel_order(order_id: int, user_id: int = Depends(current_user)):\n155:     conn = get_conn()\n156:     row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n157:     if row is None or row[\"user_id\"] != user_id:\n158:         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n159:     if row[\"status\"] == \"cancelled\":\n160:         raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n161:     conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n162:     conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n163:     conn.commit()",
+          "rule": "REVIEW.md — Integridade financeira / de dados (blocker)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Teste do novo endpoint não verifica restauração de estoque nem comportamento frente a cancelamentos concorrentes/idempotência",
+          "evidence": "72: def test_cancel_order(client):\n73:     alice = _register_and_login(client, \"alice\")\n74:     bob = _register_and_login(client, \"bob\")\n75:     oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n76:     assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n77:     assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md — Funcionalidade nova sem testes (média)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"CREATE TABLE orders|orders (|status|stock = stock +|cancelled|/orders/{order_id}/cancel|UPDATE products SET stock = stock +|status = 'cancelled'\"}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Revisei o diff e os arquivos relacionados (app/db.py, app/config.py). A nova rota de cancelamento (/orders/{order_id}/cancel) faz checagem do dono do pedido, usa SQL parametrizado e devolve o estoque; os testes cobrem acesso indevido e cancelamento bem-sucedido. Não identifiquei problemas de segurança, integridade financeira ou exposição de segredos introduzidos por este PR.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/cancel|status = 'cancelled'|pedido já cancelado|UPDATE products SET stock = stock + ? WHERE id = ?|status == \\\"cancelled\\\"|order.*cancel|orders/{order_id}/cancel|order_id/ ca"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Nenhuma regra do spec, intent ou da governança foi violada ou afrouxada por este diff — o endpoint de cancelamento respeita autorização do dono, usa SQL parametrizado e devolve o estoque. Não há alterações em infra/deploy nem segredos no código.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/orders/{order_id}/cancel|status = 'cancelled'|UPDATE orders SET status|stock = stock +|status\\\" == \\\"cancelled\\\"|pedido já cancelado|/orders/{id}/cancel|status = \\\"cancelled\\"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":120,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O novo endpoint de cancelamento atualiza status do pedido e restaura estoque em duas operações separadas sem proteção atômica/locking, permitindo race conditions que podem corromper o estoque (risco financeiro). Há também testes insuficientes que não verificam restauração de estoque nem idempotência/concorrência.",
+    "key_findings": [
+      "Cancelamento não atômico — possível duplicação na restauração de estoque (blocker). Evidência (app/main.py lines ~155-163):\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n    (Violação: integridade financeira / de dados — REVIEW.md block) — impacta RN-05 (estoque nunca fica negativo / consistência de estoque).",
+      "Teste do novo endpoint insuficiente — não verifica restauração de estoque nem idempotência/concorrência. Evidência (tests/test_app.py lines ~72-77):\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"\n    (Violação: REVIEW.md — funcionalidade nova sem testes adequados — severidade média)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 21858,
+    "output_tokens": 11410,
+    "cache_read_tokens": 73856,
+    "cost_usd": 0.03013,
+    "llm_steps": 17,
+    "tool_calls": 13,
+    "llm_latency_sum_s": 158.24
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 8120,
+      "output_tokens": 5322,
+      "cache_read_tokens": 26752,
+      "latency_s": 69.78,
+      "cost_usd": 0.013342799999999998,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"CREATE TABLE orders|orders (|status|stock = stock +|cancelled|/orders/{order_id}/cancel|UPDATE products SET stock = stock +|status = 'cancelled'\"}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 5060,
+      "output_tokens": 1426,
+      "cache_read_tokens": 17536,
+      "latency_s": 23.91,
+      "cost_usd": 0.004555399999999999,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/cancel|status = 'cancelled'|pedido já cancelado|UPDATE products SET stock = stock + ? WHERE id = ?|status == \\\"cancelled\\\"|order.*cancel|orders/{order_id}/cancel|order_id/ ca"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 6976,
+      "output_tokens": 3616,
+      "cache_read_tokens": 27776,
+      "latency_s": 47.86,
+      "cost_usd": 0.0096704,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order|/orders/{order_id}/cancel|status = 'cancelled'|UPDATE orders SET status|stock = stock +|status\\\" == \\\"cancelled\\\"|pedido já cancelado|/orders/{id}/cancel|status = \\\"cancelled\\"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":120,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1702,
+      "output_tokens": 1046,
+      "cache_read_tokens": 1792,
+      "latency_s": 16.69,
+      "cost_usd": 0.0025623,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 86.65,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

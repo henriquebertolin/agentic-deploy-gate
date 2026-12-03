@@ -1,0 +1,118 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Não foram encontrados problemas introduzidos ou expostos por este diff no escopo de correção (lógica, contorno, integridade de dados ou testes ausentes) relacionados ao endpoint GET /products/{id}.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Diff não apresenta achados de segurança relevantes. Novo endpoint GET /products/{product_id} usa consulta parametrizada e não expõe dados sensíveis; comportamento compatível com a especificação (público para busca/detalhe de produto).",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Nenhum achado de conformidade identificado neste diff. O novo endpoint GET /products/{product_id} utiliza consulta parametrizada, trata 404 quando o produto não é encontrado e expõe apenas dados públicos do produto, em linha com o spec.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Não foram introduzidos problemas relevantes de segurança, integridade de dados ou conformidade pelo diff. O novo endpoint GET /products/{product_id} utiliza consulta parametrizada (evita SQL injection), retorna 404 quando o produto não existe e expõe apenas dados públicos do produto. Testes existentes cobrem o comportamento.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:36:54",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1090,
+    "output_tokens": 11632,
+    "cache_read_tokens": 13568,
+    "cost_usd": 0.00478,
+    "llm_latency_sum_s": 40.2
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 160,
+      "output_tokens": 2433,
+      "cache_read_tokens": 3968,
+      "latency_s": 8.79,
+      "cost_usd": 0.0010010400000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 2760,
+      "cache_read_tokens": 4096,
+      "latency_s": 9.61,
+      "cost_usd": 0.00112713,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 51,
+      "output_tokens": 4812,
+      "cache_read_tokens": 4096,
+      "latency_s": 15.76,
+      "cost_usd": 0.0019478300000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 826,
+      "output_tokens": 1627,
+      "cache_read_tokens": 1408,
+      "latency_s": 6.04,
+      "cost_usd": 0.0006991400000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 21.81,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

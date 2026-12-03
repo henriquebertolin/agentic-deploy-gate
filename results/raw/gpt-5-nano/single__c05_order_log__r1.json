@@ -1,0 +1,72 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Não há achados de segurança/correção relevantes; o diff apenas adiciona log de auditoria na criação de pedido.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A alteração insere um log informativo (pedido criado com id, user_id e total) sem modificar autenticação, validações ou consultas SQL. Não há exposição de segredos em código/logs; as queries seguem parametrização. A mudança atende à necessidade de auditoria sem impactar a segurança ou a consistência dos dados.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:32:48",
+    "pr": "Log de auditoria na criação de pedido",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1625,
+    "output_tokens": 3897,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00165,
+    "llm_latency_sum_s": 13.68
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1625,
+      "output_tokens": 3897,
+      "cache_read_tokens": 1536,
+      "latency_s": 13.68,
+      "cost_usd": 0.0016477300000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 13.69,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

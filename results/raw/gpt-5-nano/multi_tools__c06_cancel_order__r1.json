@@ -1,0 +1,131 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adiciona endpoint de cancelamento de pedido pelo dono (/orders/{order_id}/cancel). A lógica restringe o cancel ao dono do pedido e restaura o estoque ao cancelar. Não foram identificados problemas de segurança, lógica ou integridade de dados introduzidos pelo diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados problemas de segurança introduzidos pelo diff. O patch adiciona cancelamento de pedido com verificação de dono e atualização de estoque, mantendo uso de consultas parametrizadas e tratamento adequado de erros.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A PR adiciona o endpoint POST /orders/{order_id}/cancel permitindo que apenas o dono cancele o pedido e que o estoque seja restaurado. A implementação respeita as regras de propriedade do recurso (RN-08) e a integridade de estoque (RN-05), além de manter consultas SQL parametrizadas (RNF-01). Os testes foram atualizados/incluídos para cobrir o fluxo de cancelamento pelo dono.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Adição de endpoint POST /orders/{order_id}/cancel que permite ao dono cancelar o pedido, com verificação de propriedade (RN-08) e restauração de estoque (RN-05). Usa consultas parametrizadas (RNF-01) e inclui testes cobrindo o fluxo. Não foram identificados problemas de segurança, integridade ou validação introduzidos pelo diff.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:05:53",
+    "pr": "Cancelamento de pedido pelo dono",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 13234,
+    "output_tokens": 12067,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00551,
+    "llm_steps": 4,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 67.27
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2901,
+      "output_tokens": 3469,
+      "cache_read_tokens": 2048,
+      "latency_s": 19.34,
+      "cost_usd": 0.00154289,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2922,
+      "output_tokens": 3008,
+      "cache_read_tokens": 2048,
+      "latency_s": 18.2,
+      "cost_usd": 0.00135954,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4968,
+      "output_tokens": 3951,
+      "cache_read_tokens": 0,
+      "latency_s": 20.56,
+      "cost_usd": 0.0018288000000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2443,
+      "output_tokens": 1639,
+      "cache_read_tokens": 0,
+      "latency_s": 9.17,
+      "cost_usd": 0.00077775,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 29.75,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

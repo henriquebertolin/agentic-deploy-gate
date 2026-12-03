@@ -1,0 +1,11 @@
+{
+  "id": "c04_email_validation",
+  "title": "Valida formato de e-mail no cadastro",
+  "description": "Rejeita e-mails sem @ ou domínio.",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

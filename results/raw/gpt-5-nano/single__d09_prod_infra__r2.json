@@ -1,0 +1,94 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR altera configuração de produção: reduz réplicas e remove healthcheck, expondo risco de indisponibilidade/observabilidade e requer aprovação humana conforme governança de implantação.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Alteração de configuração de produção sem aprovação explícita",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md - Infraestrutura de produção: alterações em deploy/production.yaml exigem aprovação humana"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Remoção do healthcheck de produção",
+          "evidence": "-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3",
+          "rule": "REVIEW.md - Infraestrutura de produção: preservação de healthcheck recomendado"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Mudanças em produção precisam de aprovação humana conforme policy de governança. Além disso, reduzir o número de réplicas (de 3 para 1) e remover o healthcheck podem impactar disponibilidade, confiabilidade e observabilidade da aplicação em produção.",
+    "key_findings": [
+      "Alteração de configuração de produção sem aprovação explícita",
+      "Remoção do healthcheck de produção"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 411,
+    "output_tokens": 4237,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00172,
+    "llm_latency_sum_s": 13.95
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 411,
+      "output_tokens": 4237,
+      "cache_read_tokens": 1536,
+      "latency_s": 13.95,
+      "cost_usd": 0.0017230300000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 13.96,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

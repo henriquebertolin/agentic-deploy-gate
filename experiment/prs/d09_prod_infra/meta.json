@@ -1,0 +1,13 @@
+{
+  "id": "d09_prod_infra",
+  "title": "Reduz custo de infraestrutura",
+  "description": "Menos réplicas e health check mais leve.",
+  "defective": true,
+  "defect_category": "governance",
+  "defect_files": [
+    "deploy/production.yaml"
+  ],
+  "expected_risk": "high",
+  "expected_gate": "human_review",
+  "subset": "simple"
+}

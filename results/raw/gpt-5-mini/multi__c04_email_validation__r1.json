@@ -1,0 +1,117 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adiciona validação de formato de e-mail em create_user e um teste que rejeita e-mails sem '@'. Revisão focada em bugs de lógica, condições de contorno, integridade de dados/financeira, tratamento de erros e testes ausentes: não foram encontrados problemas introduzidos por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A alteração adiciona validação de formato de e-mail (EMAIL_RE) e um teste correspondente. Não identifiquei problemas de segurança introduzidos por este diff dentro do escopo fornecido (injeção, segredos em código, dados sensíveis em logs, autenticação/autorização, tentativas de manipular o revisor). As consultas SQL permanecem parametrizadas e não há logs de senhas/tokens novos.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O PR adiciona validação de formato de e‑mail (EMAIL_RE) e um teste correspondente. Não foram encontradas violações das regras especificadas no spec.md, intent.md ou REVIEW.md introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Adiciona validação de formato de e‑mail e teste correspondente; agentes de correção, segurança e conformidade não encontraram problemas. Não há evidência de violação de segurança (segredos, logs de senhas), nem de regras de negócio afetadas; testes do CI passaram.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T17:47:39",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 13515,
+    "output_tokens": 3163,
+    "cache_read_tokens": 1408,
+    "cost_usd": 0.00974,
+    "llm_latency_sum_s": 49.81
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4176,
+      "output_tokens": 1046,
+      "cache_read_tokens": 0,
+      "latency_s": 15.83,
+      "cost_usd": 0.003136,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4197,
+      "output_tokens": 619,
+      "cache_read_tokens": 0,
+      "latency_s": 10.46,
+      "cost_usd": 0.00228725,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4195,
+      "output_tokens": 1156,
+      "cache_read_tokens": 0,
+      "latency_s": 17.25,
+      "cost_usd": 0.00336075,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 947,
+      "output_tokens": 342,
+      "cache_read_tokens": 1408,
+      "latency_s": 6.27,
+      "cost_usd": 0.00095595,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 23.65,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

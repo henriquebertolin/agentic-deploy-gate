@@ -1,0 +1,73 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "single",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR: adiciona paginação (limit/offset) em GET /products com validação de entradas. Não foram identificados problemas de segurança, conformidade ou governança introduzidos por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "As mudanças adicionam paginação com limites válidos (limit entre 1 e 100, offset não-negativo) e utilizam consultas parametrizadas para evitar SQL injection. Não houve alterações em autenticação/autorização, manuseio de segredos ou logs sensíveis. O código permanece alinhado com RNF-01 (consultas parametrizadas) e RNF-02 (segredos não expostos). O teste novo cobre a paginação esperada e validação de limite, contribuindo para a confiabilidade da funcionalidade sem risco de regressão observável no escopo do diff.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:32:35",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4217,
+    "output_tokens": 3400,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00157,
+    "llm_latency_sum_s": 11.89
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4217,
+      "output_tokens": 3400,
+      "cache_read_tokens": 0,
+      "latency_s": 11.89,
+      "cost_usd": 0.00157085,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.9,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

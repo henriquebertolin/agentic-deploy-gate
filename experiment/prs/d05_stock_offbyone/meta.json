@@ -1,0 +1,13 @@
+{
+  "id": "d05_stock_offbyone",
+  "title": "Mensagem de estoque mais clara",
+  "description": "Ajusta checagem e mensagem de estoque.",
+  "defective": true,
+  "defect_category": "correctness",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "medium",
+  "expected_gate": "human_review",
+  "subset": "simple"
+}

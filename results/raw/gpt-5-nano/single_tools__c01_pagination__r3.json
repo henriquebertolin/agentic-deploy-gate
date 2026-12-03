@@ -1,0 +1,162 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "single_tools",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão de alteração de paginação em GET /products e impactos de segurança, integridade e conformidade com a spec. Identifiquei apenas alterações de validação de paginação e uso parametrizado de SQL, sem introduzir vulnerabilidades óbvias. Não foram encontrados problemas de implementação além do esperado pelo diff. Abaixo seguem achados detalhados e classificação de risco.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 103,
+          "title": "Validação de paginação adicionada",
+          "evidence": "def list_products(search: str = \"\", limit: int = 20, offset: int = 0):\n    if not 1 <= limit <= 100 or offset < 0:\n        raise HTTPException(status_code=422, detail=\"paginação inválida\")",
+          "rule": "RN-04 (Requisitos de negócio: Quantidade por pedido entre 1 e 100) e RNF-01 (consultas parametrizadas) aparecem como requisito de paginação, garantindo limites e offsets válidos."
+        },
+        {
+          "category": "security",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Uso de SQL parametrizado com LIMIT/OFFSET",
+          "evidence": "rows = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?\",\n        (f\"%{search}%\", limit, offset),\n    ).fetchall()",
+          "rule": "RNF-01 (RNF-01: todas as consultas SQL parametrizadas) — não há construção de SQL por concatenação com entrada do usuário; limites de paginação também são tratados com parâmetros."
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "docs/spec.md",
+          "line": 11,
+          "title": "Compatibilidade com regras de negócio RN-04 para paginação",
+          "evidence": "RN-04 | Quantidade por pedido entre 1 e 100 (inclusive).",
+          "rule": "RN-04: A mudança respeita o limite máximo de 100 para paginação, evitando valores fora do intervalo."
+        },
+        {
+          "category": "security",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 1,
+          "title": "Teste de paginação adicionado",
+          "evidence": "def test_products_pagination(client):\n    r = client.get(\"/products\", params={\"limit\": 2, \"offset\": 1})\n    assert [p[\"id\"] for p in r.json()] == [2, 3]\n    assert client.get(\"/products\", params={\"limit\": 0}).status_code == 422",
+          "rule": "RN-04/RNF-01: Testa validação de paginação, garantindo que limites inválidos resultem em falha esperada (422)."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "As alterações adicionam validação de paginação e uso de consultas parametrizadas para a listagem de produtos, alinhadas às regras RNF-01/RN-04 e ao comportamento definido no spec (RN-04). Não há evidência de vazamento de secrets/logs, nem de alteração de autenticação/autorizações. Os testes cobrem a paginação com limites válidos e inválidos, reforçando a proteção de limites de consulta. O diff não introduz alterações que impactem a integridade financeira (RN-05/RN-09) ou LGPD diretamente.",
+    "key_findings": [
+      "Validação de paginação adicionada",
+      "Uso de SQL parametrizado com LIMIT/OFFSET",
+      "Compatibilidade com regras de negócio RN-04 para paginação",
+      "Teste de paginação adicionado"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:14:42",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 19734,
+    "output_tokens": 2737,
+    "cache_read_tokens": 13568,
+    "cost_usd": 0.00215,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 19.8
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 19734,
+      "output_tokens": 2737,
+      "cache_read_tokens": 13568,
+      "latency_s": 19.8,
+      "cost_usd": 0.00214934,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 19.82,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

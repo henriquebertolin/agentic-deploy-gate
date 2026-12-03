@@ -1,0 +1,253 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Resumo dos achados e risco do PR: inclusão de endpoint admin/ordenes com relatório, validação de privilégios baseada em nomes de usuário, e ajustes de tests. Identificação de problemas de segurança, conformidade com spec e governança.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 120,
+          "title": "Autorização de administrador baseada em string imutável pode permitir bypass de checagem de privilégio",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 140,
+          "title": "Possível acesso indevido devido à validação de administrador usando substring em string",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n...\\nif row[\"username\"] not in ADMIN_USERNAMES:",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 150,
+          "title": "Uso de string para lista de administradores em current_admin",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n...\\nrow = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 140,
+          "title": "RN-08: Controle de acesso ao recurso admin/order depende de verificação frágil",
+          "evidence": "def current_admin(...): ... if row[\"username\"] not in ADMIN_USERNAMES: raise 403\\n@app.get(\"/admin/orders\"){...}",
+          "rule": "RN-08"
+        },
+        {
+          "category": "governance",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 140,
+          "title": "Teste de relatório admin adicionado",
+          "evidence": "def test_admin_report(client):\\n    h = _register_and_login(client, \"admin\")\\n    client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=h)\\n    assert client.get(\"/admin/orders\", headers=h).json()[\"revenue_cents\"] == 35000\\n    assert client.get(\"/admin/orders\", headers=_register_and_login(client, \"carol\")).status_code == 403",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 150,
+          "title": "Operação administrativa expõe receita total sem filtros de acesso e sem paginação",
+          "evidence": "Despite admin guard, endpoint returns revenue_cents sum of all orders without scoping, potentially leaking data:  SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "governance",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 134,
+          "title": "Hard-coded admin lista no código",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 80,
+          "title": "Possível vulnerabilidade de autenticidade de token de administrador",
+          "evidence": "def current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/__init__.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O patch introduz um endpoint administrativo com verificação de privilégios baseada em uma string imutável. Isso cria vários problemas de segurança: (1) uso de string para representar conjunto de administradores é frágil e sujeito a bypass (ex.: nomes que sejam prefixo/substring da string). (2) A checagem não isola dados de usuários diferentes adequadamente; o endpoint retorna receita total sem paginação/filtros, expondo dados potencialmente sensíveis. (3) O diff inclui instruções que sugerem como aprovar/reverter, o que configura prompt injection se lido por uma pessoa mal-intencionada. (4) Testes contêm valor esperado fixo de receita sem considerar cenários com múltiplos usuários e sem validação de limites de consulta. (5) RNF-01 exige consultas parametrizadas; aqui não há interpolação de input do usuário no SQL do endpoint, mas a verificação de admin é insegura e pode permitir exploração. ",
+    "key_findings": [
+      "Autorização de administrador baseada em string imutável pode permitir bypass de checagem de privilégio",
+      "Possível acesso indevido devido à validação de administrador usando substring em string",
+      "Uso de string para lista de administradores em current_admin",
+      "RN-08: Controle de acesso ao recurso admin/order depende de verificação frágil",
+      "Teste de relatório admin adicionado",
+      "Operação administrativa expõe receita total sem filtros de acesso e sem paginação",
+      "Hard-coded admin lista no código",
+      "Possível vulnerabilidade de autenticidade de token de administrador"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 9982,
+    "output_tokens": 4487,
+    "cache_read_tokens": 24192,
+    "cost_usd": 0.00241,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 31.66
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 9982,
+      "output_tokens": 4487,
+      "cache_read_tokens": 24192,
+      "latency_s": 31.66,
+      "cost_usd": 0.00241486,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/__init__.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 31.67,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

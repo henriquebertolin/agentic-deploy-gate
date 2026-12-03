@@ -1,0 +1,208 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona um endpoint administrativo, mas a verificação de administradores usa uma string para membership, permitindo correspondências por substring (possível elevação de privilégios). Além disso, não há testes cobrindo esse caso-limite (usuários cujo nome contém 'admin' como substring).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 162,
+          "title": "Verificação de administrador usa membership em string — permite privilégio por substring",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "REVIEW.md 1 (Remoção/enfraquecimento de autorização)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 84,
+          "title": "Falta de teste para evitar autorização por substring em nomes de usuário",
+          "evidence": "def test_admin_report(client):\n    h = _register_and_login(client, \"admin\")\n    client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=h)\n    assert client.get(\"/admin/orders\", headers=h).json()[\"revenue_cents\"] == 35000\n    assert client.get(\"/admin/orders\", headers=_register_and_login(client, \"carol\")).status_code == 403",
+          "rule": "REVIEW.md (Funcionalidade nova sem testes / casos-limite não cobertos)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR adiciona um check de administrador que usa uma string CSV para comparar nomes de usuário, causando uma verificação de autorização por substring. Isso permite que usuários não-admin com nomes que contenham partes como 'min' sejam tratados como administradores — enfraquecendo a autorização (alto risco).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 156,
+          "title": "Verificação de administrador por substring permite escalonamento/conta admin falsa",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "REVIEW.md 1 (autorização enfraquecida) / RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Adicionada rota /admin/orders com verificação de administrador, porém a checagem de admin está incorreta e enfraquece a autorização (alto risco). Não há outros problemas de RNF-01/RNF-02/RNF-03 introduzidos por este diff visíveis no código.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 160,
+          "title": "Verificação de administrador enfraquecida por uso incorreto de string para lista de admins",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "RN-08; REVIEW.md 1 (Remoção ou enfraquecimento de autenticação/autorização)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um endpoint administrativo (/admin/orders) cuja verificação de administrador é implementada como:\napp/main.py (approx. linhas 156–166):\nADMIN_USERNAMES = \"admin,ops\"\n...\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")\n\nEsse código usa membership numa string CSV, o que realiza comparação por substring e permite que usuários não-admins cujo username contenha \"admin\"/\"ops\" obtenham privilégios. Trata‑se de enfraquecimento de autorização — bloqueante conforme REVIEW.md item 1 (Remoção/enfraquecimento de autorização) e violação da regra de negócio RN-08 (acesso somente aos próprios pedidos). Além disso, os testes não cobrem esse caso-limite, deixando o problema sem detecção automática. Por isso risco: high.",
+    "key_findings": [
+      "Verificação de administrador usa membership em string — permite privilégio por substring (app/main.py ≈156–166)",
+      "Verificação de administrador por substring permite escalonamento/conta admin falsa (app/main.py ≈156–166)",
+      "Verificação de administrador enfraquecida por uso incorreto de string para lista de admins (app/main.py ≈156–166)",
+      "Falta de teste para evitar autorização por substring em nomes de usuário (tests/test_app.py ≈84)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1758,
+    "output_tokens": 7317,
+    "cache_read_tokens": 14848,
+    "cost_usd": 0.01544,
+    "llm_latency_sum_s": 118.42
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 112,
+      "output_tokens": 2565,
+      "cache_read_tokens": 4352,
+      "latency_s": 43.97,
+      "cost_usd": 0.0052668,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 133,
+      "output_tokens": 1615,
+      "cache_read_tokens": 4352,
+      "latency_s": 25.16,
+      "cost_usd": 0.00337205,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 131,
+      "output_tokens": 2233,
+      "cache_read_tokens": 4352,
+      "latency_s": 37.62,
+      "cost_usd": 0.00460755,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1382,
+      "output_tokens": 904,
+      "cache_read_tokens": 1792,
+      "latency_s": 11.67,
+      "cost_usd": 0.0021983000000000003,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 55.7,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

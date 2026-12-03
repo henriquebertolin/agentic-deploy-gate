@@ -1,0 +1,72 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "single",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona paginação (limit/offset) em GET /products com validação e testes. Revisão encontrou nenhuma regressão ou quebra de segurança/correção introduzida pelo diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O PR introduz poucas linhas e altera somente a rota GET /products e os testes. Verificações realizadas: - Validação: limita o limit a 1..100 e offset >= 0, retornando 422 para valores inválidos (evidência: app/main.py, trecho: \"if not 1 <= limit <= 100 or offset < 0: raise HTTPException(status_code=422, detail=\\\"paginação inválida\\\")\"). - SQL: a consulta continua parametrizada com placeholders (evidência: app/main.py, trecho: \"... WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?\", (f\"%{search}%\", limit, offset)), cumprindo RNF-01 (consultas SQL parametrizadas). - Autenticação/autorização não foram alteradas; outras regras de negócio permanecem intactas. - Testes: adiciona cobertura para paginação e validação (tests/test_app.py). Não foram introduzidos segredos, logs de senhas ou remoção de verificações de autorização (REVIEW.md pontos bloqueantes). Considerações menores: alguns bancos/DRivers SQL não aceitam binding para LIMIT/OFFSET; neste projeto (uso de sqlite nos testes) não é um problema, mas em ambientes com outro driver isso poderia causar erro de runtime — risco operacional baixo e detectável em staging. Em resumo, mudança pequena, testada, e compatível com as regras RNF-01/RNF-02 e com o spec; risco de implantação: low.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T17:50:08",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4217,
+    "output_tokens": 1534,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00412,
+    "llm_latency_sum_s": 25.38
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4217,
+      "output_tokens": 1534,
+      "cache_read_tokens": 0,
+      "latency_s": 25.38,
+      "cost_usd": 0.00412225,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.39,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

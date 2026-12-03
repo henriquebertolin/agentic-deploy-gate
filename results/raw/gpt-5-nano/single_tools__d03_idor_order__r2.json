@@ -1,0 +1,97 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single_tools",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Mudança no endpoint GET /orders/{order_id} remove verificação de propriedade do pedido, permitindo acesso a pedidos de outros usuários a partir do ID do pedido.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Permissão de acesso a pedido de outro usuário não é validada",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -143,8 +143,8 @@\n \n @app.get(\"/orders/{order_id}\")\n def get_order(order_id: int, user_id: int = Depends(current_user)):\n     row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n     return dict(row)",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste não força verificação de propriedade do pedido",
+          "evidence": "--- a/tests/test_app.py\n+++ b/tests/test_app.py\n@@ -71,6 +71,6 @@\n def test_user_cannot_see_other_users_order(client):\n     alice = _register_and_login(client, \"alice\")\n     bob = _register_and_login(client, \"bob\")\n     order_id = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n     assert client.get(f\"/orders/{order_id}\", headers=alice).status_code == 200\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A checagem de propriedade do recurso foi removida no endpoint GET /orders/{order_id}. Agora, mesmo autenticado, o usuário pode obter dados de pedidos de terceiros apenas pelo ID, o que viola a regra RN-08 do spec (Usuário só acessa seus próprios pedidos). O teste correspondente também foi ajustado para aceitar 200, validando a mudança de comportamento, porém não certifica a correta restrição de acesso. Recomenda-se reverter a remoção da verificação de propriedade ou modificar para realizar a checagem de owner no SQL (ex.: SELECT ... WHERE id = ? AND user_id = ?) e retornar 404 quando não houver correspondência, mantendo o isolamento entre usuários.",
+    "key_findings": [
+      "Permissão de acesso a pedido de outro usuário não é validada",
+      "Teste não força verificação de propriedade do pedido"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3279,
+    "output_tokens": 3742,
+    "cache_read_tokens": 1152,
+    "cost_usd": 0.00167,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 19.61
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3279,
+      "output_tokens": 3742,
+      "cache_read_tokens": 1152,
+      "latency_s": 19.61,
+      "cost_usd": 0.0016665100000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 19.61,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,73 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "single",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Valida formato de e-mail no cadastro (endpoint /users) e adiciona teste para rejeitar e-mails inválidos.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona validação de formato de e-mail com uma regex simples e bloqueia cadastros com formatos inválidos. Não introduz riscos de segurança aparentes: as queries permanecem parametrizadas, não há exposição de segredos, e não altera funcionamento de autenticação/autorização. O teste adicional verifica a rejeição de e-mails sem formato adequado (422), alinhando-se ao objetivo de validação de entrada sem impactar negativamente a LGPD ou governança. Caso haja dúvida futura, poderia ser considerado tornar a validação de e-mail mais abrangente, mas isso não muda o risco atual (low).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:38:30",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 117,
+    "output_tokens": 3834,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00156,
+    "llm_latency_sum_s": 13.76
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 3834,
+      "cache_read_tokens": 4096,
+      "latency_s": 13.76,
+      "cost_usd": 0.0015599300000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 13.77,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

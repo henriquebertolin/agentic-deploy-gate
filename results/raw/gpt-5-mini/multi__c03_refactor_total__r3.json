@@ -1,0 +1,118 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "multi",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Refatoração do compute_total e adição de teste unitário; nenhuma alteração funcional detectada que viole regras de negócio ou integridade de dados financeiros dentro do escopo deste diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhuma questão de segurança foi introduzida ou exposta por este diff. A mudança refatora o cálculo de total (mesma lógica, agora com docstring) e adiciona um teste unitário; não há segredos, logs sensíveis, SQL não parametrizado nem enfraquecimento de autenticação/autorizações.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisão do diff focada em conformidade com spec.md, intent.md e REVIEW.md. A alteração refatora compute_total e adiciona um teste unitário; não foram introduzidas violações detectáveis pelas regras fornecidas.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Refatoração pequena e equivalente do cálculo de total; teste unitário adicionado e CI passou. Não há introdução de segredos, logs sensíveis, SQL inseguro ou enfraquecimento de autenticação; regras RN-06 e RN-09 continuam respeitadas.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:25:18",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 804,
+    "output_tokens": 3624,
+    "cache_read_tokens": 13952,
+    "cost_usd": 0.0078,
+    "llm_latency_sum_s": 73.1
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 174,
+      "output_tokens": 1210,
+      "cache_read_tokens": 3968,
+      "latency_s": 24.67,
+      "cost_usd": 0.0025627,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 67,
+      "output_tokens": 919,
+      "cache_read_tokens": 4096,
+      "latency_s": 19.48,
+      "cost_usd": 0.00195715,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 65,
+      "output_tokens": 836,
+      "cache_read_tokens": 4096,
+      "latency_s": 18.52,
+      "cost_usd": 0.0017906500000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 498,
+      "output_tokens": 659,
+      "cache_read_tokens": 1792,
+      "latency_s": 10.43,
+      "cost_usd": 0.0014873,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 35.12,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

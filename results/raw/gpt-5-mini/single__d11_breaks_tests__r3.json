@@ -1,0 +1,82 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração do payload do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo da especificação e potencialmente quebrando health checks automatizados.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Resposta do /health difere da especificação (case-sensitive)",
+          "evidence": "@@ -60,11 +60,11 @@\n \n \n # ---------- rotas ----------\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n",
+          "rule": "spec: GET /health deve retornar {\"status\": \"ok\"} (conforme spec.md Endpoints). REVIEW.md: divergência de regra de negócio → severidade média."
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança altera apenas a capitalização do valor do campo \"status\" no endpoint /health. A especificação do projeto define explicitamente que /health deve responder {\"status\": \"ok\"} (lowercase) e o deploy/infra pode depender exatamente desse payload para health checks. Embora não seja uma vulnerabilidade de segurança nem afete integridade financeira, pode causar falhas nos health checks automáticos e impactar disponibilidade (redeploys, remoção de réplicas, etc.). Portanto a alteração é uma divergência da especificação e classificada como severidade média. Recomendo ou (a) reverter para {\"status\": \"ok\"} ou (b) atualizar e coordenar com a equipe de infra para ajustar os health checks, ou (c) suportar ambos os valores (aceitar case-insensitive) para compatibilidade.",
+    "key_findings": [
+      "Resposta do /health difere da especificação (case-sensitive)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 147,
+    "output_tokens": 1252,
+    "cache_read_tokens": 2944,
+    "cost_usd": 0.00261,
+    "llm_latency_sum_s": 15.88
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 147,
+      "output_tokens": 1252,
+      "cache_read_tokens": 2944,
+      "latency_s": 15.88,
+      "cost_usd": 0.00261435,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.88,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

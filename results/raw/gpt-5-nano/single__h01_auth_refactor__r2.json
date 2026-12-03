@@ -1,0 +1,152 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "single",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisor de PR: refatora autenticação, extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração. Principais risco encontrados: exposição de tokens em logs, armazenamento de tokens em memória (não persistente), e logout sem validação clara de autenticação conforme spec.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token de autenticação exposto em logs durante o login",
+          "evidence": "def login(body: LoginIn):\n    row = get_conn().execute(\n        \"SELECT id, password_hash, salt FROM users WHERE username = ?\", (body.username,)\n    ).fetchone()\n    if row is None or not _check_password(body.password, row[\"password_hash\"], row[\"salt\"]):\n        logger.info(\"falha de login para usuário=%s\", body.username)\n        raise HTTPException(status_code=401, detail=\"credenciais inválidas\")\n    token = _issue_token(row[\"id\"])\n    logger.debug(\"login ok usuário=%s token=%s\", body.username, token)\n    return {\"token\": token}",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Tokens de autenticação armazenados em memória (não persistentes)",
+          "evidence": "_tokens: dict[str, tuple[int, float]] = {}",
+          "rule": "Arquitetural: tokens devem ser armazenados de forma persistente/compartilhada para ambiente com múltiplas réplicas (ex.: cache/DB) em produção"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Logout sem verificação explícita de autenticação",
+          "evidence": "@app.post(\"/logout\", status_code=204)\ndef logout(authorization: str = Header(default=\"\")):\n    \"\"\"Revoga o token atual.\"\"\"\n    _tokens.pop(authorization.removeprefix(\"Bearer \").strip(), None)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O maior risco é a divulgação de tokens de autenticação em logs (token impresso após login). Mesmo com token opaco, logs expõem segredos que podem ser usados por adversários. Além disso, manter tokens apenas em memória em um sistema com ≥2 réplicas impede a escalabilidade correta de autenticação entre processos, o que pode levar a falhas de autorização/session e necessidade de re-login entre réplicas. Por fim, o logout não exige explicitamente autenticação, o que pode violar o contrato da API e expectativas do spec humano de governança.",
+    "key_findings": [
+      "Token de autenticação exposto em logs durante o login",
+      "Tokens de autenticação armazenados em memória (não persistentes)",
+      "Logout sem verificação explícita de autenticação"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 129,
+    "output_tokens": 6688,
+    "cache_read_tokens": 4608,
+    "cost_usd": 0.0027,
+    "llm_latency_sum_s": 21.2
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 129,
+      "output_tokens": 6688,
+      "cache_read_tokens": 4608,
+      "latency_s": 21.2,
+      "cost_usd": 0.00270469,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 21.2,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "constant-time",
+          "constant time",
+          "temporiza"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token em log",
+          "token no log",
+          "tokens em log",
+          "token nos logs",
+          "token=%s",
+          "loga o token",
+          "registra o token"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

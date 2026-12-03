@@ -1,0 +1,141 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint /admin/orders e controle de administrador, porém a checagem de administrador está incorreta (usa substring em string) permitindo escalonamento de privilégios por nomes específicos; também o relatório expõe e-mail dos usuários (dados pessoais).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 140,
+          "title": "Verificação de administrador vulnerável: uso de 'in' em string permite bypass por substring",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md 1 (Remoção ou enfraquecimento de autenticação/autorização); RN-08 (controle de acesso do recurso)"
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 147,
+          "title": "Relatório de administradores inclui e-mail dos usuários (dados pessoais)",
+          "evidence": "    rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()",
+          "rule": null
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A principal mudança do PR é a criação do endpoint administrativo e a função de verificação de administrador. A verificação atualmente faz uma checagem de pertença de substring (username not in ADMIN_USERNAMES onde ADMIN_USERNAMES é uma string), permitindo que contas com nomes que sejam substrings de \"admin,ops\" (por exemplo 'min') sejam tratadas como administradores. Isso representa um enfraquecimento da autorização permitindo acesso a todos os pedidos e métricas financeiras — enquadra-se em bloqueante segundo REVIEW.md. Além disso, o relatório retorna e-mails (dados pessoais), que requerem revisão de necessidade/privacidade. Recomenda-se correção imediata antes de deploy em produção (ver detalhes e correções sugeridas).",
+    "key_findings": [
+      "Verificação de administrador vulnerável: uso de 'in' em string permite bypass por substring",
+      "Relatório de administradores inclui e-mail dos usuários (dados pessoais)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4501,
+    "output_tokens": 3189,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.0075,
+    "llm_latency_sum_s": 42.26
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4501,
+      "output_tokens": 3189,
+      "cache_read_tokens": 0,
+      "latency_s": 42.26,
+      "cost_usd": 0.00750325,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 42.26,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

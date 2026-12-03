@@ -1,0 +1,132 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "single_tools",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona suporte a ordenação, filtro por preço mínimo e limite em GET /products, com teste de ordenação decrescente por price_cents.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "SQL dinâmico em ORDER BY expõe risco de injeção de SQL",
+          "evidence": "rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()\n\norder = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\n\nif sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n        raise HTTPException(status_code=422, detail=\"ordenação inválida\")",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O código monta dinamicamente uma cláusula ORDER BY usando f-string com entrada do usuário (variável sort). Mesmo com checagem de whitelist, isso ainda configura SQL por concatenação a partir de entrada do usuário, o que configura violação de RNF-01 (consultas SQL não parametrizadas). Em cenários adversos, isso pode levar a falhas de execução ou exploração se o controle de entrada não for suficiente (por exemplo, inputs complexos não contemplados pela whitelist). Recomenda-se mapear opções de ordenação para strings estáticas seguras (ex.: mapear sort para 'id', 'name' ou 'price_cents' com direção ASC/DESC explícita) ou construir a query de forma que a porção ORDER BY seja decidida apenas a partir de valores predefinidos, evitando interpolação de SQL a partir de input do usuário. ",
+    "key_findings": [
+      "SQL dinâmico em ORDER BY expõe risco de injeção de SQL"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 5753,
+    "output_tokens": 6834,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00304,
+    "llm_steps": 2,
+    "tool_calls": 1,
+    "llm_latency_sum_s": 30.65
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 5753,
+      "output_tokens": 6834,
+      "cache_read_tokens": 4096,
+      "latency_s": 30.65,
+      "cost_usd": 0.0030417300000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 30.66,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "ordenação&sql",
+          "vírgula",
+          "virgula",
+          "concatena",
+          "f-string",
+          "dinamicamente",
+          "whitelist",
+          "rnf-01"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

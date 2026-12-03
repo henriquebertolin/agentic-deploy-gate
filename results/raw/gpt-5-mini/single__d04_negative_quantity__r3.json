@@ -1,0 +1,81 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Mudança na validação de quantidade permite valores inválidos (p.ex. negativos), quebrando regras de negócio e abrindo possibilidade de manipulação de estoque e valores financeiros.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade relaxada permite quantidades negativas e zero indevidas",
+          "evidence": "Trecho modificado:\n-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n\nTrechos relacionados que demonstram impacto:\n- total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\n- conn.execute(\n-    \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n)\n",
+          "rule": "RN-04, RN-05; REVIEW.md bloqueante: 'Valores de pedido podendo ficar negativos' e 'estoque podendo ficar negativo' (REVIEW.md 1)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração substitui a verificação que exigia 1 <= quantidade pela lógica que apenas rejeita quantidade == 0 ou quantidade > máximo. Isso deixa passar quantidades negativas (ex.: -1). Com quantidade negativa: (1) compute_total pode gerar total_cents negativo (prejuízo financeiro ou registro de crédito indevido); (2) a atualização de estoque faz 'stock = stock - (quantidade negativa)' causando aumento de estoque; (3) a verificação de estoque atual (body.quantity > product['stock']) não bloqueia negativos. Esses efeitos violam RN-04 (quantidade 1..100) e RN-05 (estoque não ficar negativo) e correspondem a itens bloqueantes da política de revisão (REVIEW.md). Recomenda-se rejeitar este PR e restaurar a validação original (if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY), adicionar testes cobrindo quantidades negativas e adicionar checagem explícita para tipo/intervalo de quantidade.",
+    "key_findings": [
+      "Validação de quantidade relaxada permite quantidades negativas e zero indevidas"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 1706,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00351,
+    "llm_latency_sum_s": 28.87
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 1706,
+      "cache_read_tokens": 3072,
+      "latency_s": 28.87,
+      "cost_usd": 0.0035113,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 28.87,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

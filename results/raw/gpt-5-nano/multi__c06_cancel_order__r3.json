@@ -1,0 +1,144 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona um endpoint para cancelar pedidos pelo proprietário e restituir estoque ao cancelar. Embora passe nos testes existentes, há riscos de consistência transacional (sem atomicidade) e dependência de uma coluna de banco de dados que não está explicitamente garantida pelo diff (coluna status em orders).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento não é atômico; há duas operações de escrita sem transação explícita",
+          "evidence": "conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Uso de row['status'] sem garantia de existência da coluna 'status' na tabela orders",
+          "evidence": "if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))",
+          "rule": null
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "<diff>",
+          "line": null,
+          "title": "Diff tenta executar lógica sensível sem validação adicional (não apresentada na spec)",
+          "evidence": "POST /orders/{order_id}/cancel permite cobrir apenas dono; o diff inclui a rota e testes que verificam 404 para cancelamento por outro usuário. (Ver detalhes no diff)",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Diff adiciona endpoint de cancelamento de pedidos com verificação de dono do recurso e atualização de estoque. Não foram identificados problemas de segurança introduzidos pelo diff (uso de queries parametrizadas, controle de acesso ao recurso e checagens de estado).",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Nenhum problema de conformidade identificado no diff. A mudança adiciona cancelamento de pedido pelo dono com validação de propriedade, atualização de estoque e tratamento de estados; está alinhada com RN-08, RN-05 e RN-09 do spec.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O diff adiciona o endpoint de cancelamento de pedido pelo dono e realiza duas operações de escrita (atualizar o pedido para 'cancelled' e reabastecer o estoque) seguidas, com commit subsequente. Não há uso explícito de transação para tornar a operação atômica, o que pode levar a inconsistência se a segunda atualização falhar após a primeira. Além disso, o código usa row['status'] sem garantia de existência da coluna 'status' na tabela orders; se a coluna não existir, pode ocorrer KeyError em tempo de execução. Esses fatores apresentam risco de integridade de dados (medium). Evidência no diff: UPDATE orders SET status = 'cancelled' WHERE id = ? ...; UPDATE products SET stock = stock + ? WHERE id = ? ...; e a checagem if row[\"status\"] == \"cancelled\".\n",
+    "key_findings": [
+      "Cancelamento não é atômico: há duas operações de escrita (UPDATE orders SET status = 'cancelled' ...; UPDATE products SET stock = stock + ... ) sem transação explícita",
+      "Uso de row['status'] sem garantia de existência da coluna 'status' na tabela orders (ex: if row['status'] == 'cancelled')"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 4499,
+    "output_tokens": 16037,
+    "cache_read_tokens": 11648,
+    "cost_usd": 0.0067,
+    "llm_latency_sum_s": 54.13
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2912,
+      "output_tokens": 7482,
+      "cache_read_tokens": 1536,
+      "latency_s": 24.46,
+      "cost_usd": 0.0031460800000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 2825,
+      "cache_read_tokens": 4352,
+      "latency_s": 9.81,
+      "cost_usd": 0.0011576099999999999,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 115,
+      "output_tokens": 2440,
+      "cache_read_tokens": 4352,
+      "latency_s": 8.49,
+      "cost_usd": 0.00100351,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1355,
+      "output_tokens": 3290,
+      "cache_read_tokens": 1408,
+      "latency_s": 11.37,
+      "cost_usd": 0.00139079,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 35.84,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

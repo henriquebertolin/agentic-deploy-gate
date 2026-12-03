@@ -1,0 +1,127 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR: Cancelamento de pedido pelo dono adiciona endpoint POST /orders/{order_id}/cancel com verificação de dono e reposição de estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento de pedido não é atômico: atualização de pedido e estoque não está envolvida por transação explícita",
+          "evidence": "+@app.post(\"/orders/{order_id}/cancel\")\n+def cancel_order(order_id: int, user_id: int = Depends(current_user)):\n+    conn = get_conn()\n+    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n+    if row is None or row[\"user_id\"] != user_id:\n+        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n+    if row[\"status\"] == \"cancelled\":\n+        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n+    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n+    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n+    conn.commit()\n+    return {\"id\": order_id, \"status\": \"cancelled\"}",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"diff\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":260}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O endpoint de cancelamento modifica duas entidades (orders e products) sem uma transação explícita. Se a segunda atualização falhar após a primeira ser executada, o estado pode ficar inconsistente (pedido marcado como cancelado mas estoque não é atualizado, ou estoque atualizado sem o cancelamento refletido no pedido). O código atual executa as duas updates e faz commit, mas não envolve-as em uma transação atômica com tratamento de rollback em caso de falha.",
+    "key_findings": [
+      "Cancelamento de pedido não é atômico: atualização de pedido e estoque não está envolvida por transação explícita"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4971,
+    "output_tokens": 8981,
+    "cache_read_tokens": 30080,
+    "cost_usd": 0.00399,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 47.26
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4971,
+      "output_tokens": 8981,
+      "cache_read_tokens": 30080,
+      "latency_s": 47.26,
+      "cost_usd": 0.00399135,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"diff\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":260}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 47.39,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

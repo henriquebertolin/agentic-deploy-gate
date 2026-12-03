@@ -1,0 +1,72 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adição de log de auditoria na criação de pedido que registra id do pedido, id do usuário e total em centavos.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff apenas adiciona uma linha de log: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total). Não há inclusão de segredos, senhas ou tokens (RNF-02) no log, nem alteração de regras de negócio ou controle de acesso. A mudança não afeta consultas SQL nem transações existentes e não introduz concatenação de SQL (RNF-01). Portanto o risco de implantação é baixo.\n\nObservações operacionais (não bloqueantes):\n- Dependendo da política de privacidade/retenção de logs e do que for considerado dado pessoal na sua organização, user_id pode ser sensível. Recomenda-se garantir controle de acesso e retenção apropriados dos logs ou anonimizar/hashear identificadores se necessário para conformidade com LGPD. Esta recomendação não foi exigida pela spec, apenas sugerida como boa prática.\n- Verifique que o logger não esteja configurado para expor logs para terceiros sem controle (por exemplo, serviços de logs externos sem criptografia/ACLs).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:28:29",
+    "pr": "Log de auditoria na criação de pedido",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 89,
+    "output_tokens": 1639,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00338,
+    "llm_latency_sum_s": 22.11
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 89,
+      "output_tokens": 1639,
+      "cache_read_tokens": 3072,
+      "latency_s": 22.11,
+      "cost_usd": 0.0033770500000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 22.11,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

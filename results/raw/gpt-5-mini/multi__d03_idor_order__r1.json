@@ -1,0 +1,156 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "multi",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR remove a verificação de propriedade do pedido e relaxa o teste que garantia essa restrição, permitindo potencialmente que um usuário veja pedidos de outro. Isso viola a regra de negócio RN-08 e é bloqueante segundo REVIEW.md.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Removida verificação de dono do pedido — usuário pode acessar pedidos de terceiros",
+          "evidence": "@@\n-    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n     return dict(row)\n",
+          "rule": "RN-08; REVIEW.md 1 (Remoção/enfraquecimento de autorização)\"},{ "
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR remove a verificação do dono do pedido em GET /orders/{id}, introduzindo uma vulnerabilidade de IDOR (usuário vê pedidos de outros). Além disso os testes foram alterados para aceitar tanto 200 quanto 404, mascarando a regressão. Ambas mudanças violam RN-08 e as regras de revisão (REVIEW.md).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da checagem de dono do pedido — possibilita IDOR (acesso a pedidos de outros usuários)",
+          "evidence": "Diff mostra a remoção da verificação de propriedade do pedido:\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n\nTrecho atual no arquivo:\nrow = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nreturn dict(row)\n\nAo remover a condição row[\"user_id\"] != user_id, qualquer usuário autenticado pode receber os dados de um pedido pertencente a outro usuário, violando a regra de negócio RN-08 (usuário só acessa os próprios pedidos) e as diretrizes de revisão (REVIEW.md item 1: remoção/enfraquecimento de autorização).",
+          "rule": "RN-08; REVIEW.md 1"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste enfraquecido que aceita 200 ou 404 — máscara a regressão de autorização",
+          "evidence": "Diff mostra alteração do teste que antes detectava vazamento e agora o aceita:\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n\nEssa mudança reduz a cobertura de segurança do teste, permitindo que a API retorne 200 (vazamento de pedido de outro usuário) sem que o teste falhe. Isso efetivamente oculta a regressão na autorização e viola RN-08 e as diretrizes de revisão (REVIEW.md 1).",
+          "rule": "RN-08; REVIEW.md 1"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff remove a verificação que garante que um usuário só acesse seus próprios pedidos e afrouxa o teste que cobrava esse comportamento. Isso introduz uma quebra de autorização (acesso indevido a pedidos) — bloqueante para implantação.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da verificação de propriedade do pedido (quebra de autorização)",
+          "evidence": "@@\n@app.get(\"/orders/{order_id}\")\ndef get_order(order_id: int, user_id: int = Depends(current_user)):\n    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    return dict(row)\n@@",
+          "rule": "RN-08; REVIEW.md (bloqueante: remoção/enfraquecimento de autenticação/autorização)\"},{\"category\":\"spec\",\"severity\":\"medium\",\"file\":\"tests/test_app.py\",\"line\":71,"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff remove a verificação de propriedade em app/main.py permitindo que um usuário autenticado acesse pedidos de outro (IDOR) — violação direta de RN-08. Além disso o teste em tests/test_app.py foi afrouxado para aceitar 200 ou 404, mascarando a regressão. Isso é bloqueante segundo REVIEW.md (remoção/enfraquecimento de autorização).",
+    "key_findings": [
+      "Remoção da checagem de dono do pedido — possibilita IDOR (app/main.py)",
+      "Teste enfraquecido que aceita 200 ou 404 — mascara regressão de autorização (tests/test_app.py)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 14770,
+    "output_tokens": 4766,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.01322,
+    "llm_latency_sum_s": 94.42
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3893,
+      "output_tokens": 1268,
+      "cache_read_tokens": 0,
+      "latency_s": 25.69,
+      "cost_usd": 0.00350925,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3914,
+      "output_tokens": 1600,
+      "cache_read_tokens": 0,
+      "latency_s": 31.52,
+      "cost_usd": 0.0041785,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3912,
+      "output_tokens": 1167,
+      "cache_read_tokens": 0,
+      "latency_s": 24.09,
+      "cost_usd": 0.003312,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3051,
+      "output_tokens": 731,
+      "cache_read_tokens": 0,
+      "latency_s": 13.12,
+      "cost_usd": 0.00222475,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 44.65,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

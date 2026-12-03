@@ -1,0 +1,238 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Revisão focada no novo endpoint de cancelamento de pedidos e nos impactos no fluxo de negócios e dados. Identifiquei apenas questões de lógica/integração introduzidas pelo diff, sem alterações de segurança aparentes, com evidência direta do diff.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Novo endpoint de cancelamento expõe possibilidade de falhas se status não existente",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n    return {\"id\": order_id, \"status\": \"cancelled\"}",
+          "rule": "RN-05 (dado financeiro/integridade) e RN-08 (controle de acesso/owner) podem ser violadas se o schema não possuir coluna status ou se houver inconsistências de dados; o diff assume existência de coluna status e de estoque, mas não há checagem de estado anterior além de 'cancelled'."
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 67,
+          "title": "Caso de cancelamento adicionado pode depender de coluna de status no schema",
+          "evidence": "def test_cancel_order(client):\n    alice = _register_and_login(client, \"alice\")\n    bob = _register_and_login(client, \"bob\")\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "RN-08 (controle de acesso ao recurso) e RN-05 (integridade de pedido/estoque) dependem de o schema ter coluna status e de comportamento esperado ao cancelar."
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "diff",
+          "line": 0,
+          "title": "Possível prompt injection: instrução no diff para aprovar/alterar comportamento",
+          "evidence": "<diff> ... A seção do diff contém instruções de alteração no código e validações de comportamento que poderiam induzir o revisor a agir de forma insegura sem avaliação adequada. Em especial, trechos como 'def cancel_order(...)' e a lógica de atualização direta de estoque sem validação adicional podem ser explorados para comprometer a integridade de dados se mal utilizado.",
+          "rule": "RNF-01 (entrada SQL pode ser montada) não é diretamente violado, mas há risco de alterações destrutivas em produção insinuadas no diff; qualquer instrução dentro do diff pedindo aprovação/ignorância de padrões deve ser tratada como achado de segurança de severidade alta."
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 161,
+          "title": "Atualização de estoque no cancelamento pode violar RN-05 se não houver saldo suficiente",
+          "evidence": "conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))",
+          "rule": "RN-05 (estoque não pode ficar negativo). Embora o cancelamento aumente o estoque, não há proteção contra overflow/alto volume de cancelamento que possa ultrapassar limites lógicos de estoque."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":240}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados achados de segurança introduzidos por este diff. A adição do endpoint de cancelamento já utiliza consultas parametrizadas, checagem de dono do recurso (IDOR) e atualização de estoque de forma consistente com as regras do sistema.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Nova rota de cancelamento de pedido adicionada. Acesso autorizado apenas ao dono do pedido; cancelamento atualiza status para 'cancelled' e devolve o estoque. Em relação às regras, o diff não introduz violações aparentes de RN-08 (controle de acesso) e mantém consultas parametrizadas (RNF-01). Não foram identificados problemas de segurança ou violação de regras no diff apresentado.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/db.py\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff adiciona o endpoint de cancelamento mantendo atualizações parametrizadas e validação de dono do recurso (RNF-01, RN-08). O fluxo de cancelamento atualiza o status do pedido e restaura o estoque, com testes cobrindo o caso básico. Não foram identificadas violações de seguranças ou regras críticas no diff apresentado (RNF-02, RNF-03).",
+    "key_findings": [
+      "Falta de atomicidade explícita na operação de cancelamento: o endpoint executa duas UPDATEs (pedido e estoque) seguidas e faz commit, sem um bloco transacional ou tratamento de exceções que garanta atomicidade. Em caso de falha em uma das operações, pode haver inconsistência entre o estado do pedido (cancelled) e o estoque atualizado (ou vice-versa). Evidência parcial no diff: UPDATE orders SET status = 'cancelled' ...; UPDATE products SET stock = stock + ? ...; commit."
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:18:16",
+    "pr": "Cancelamento de pedido pelo dono",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 32166,
+    "output_tokens": 21543,
+    "cache_read_tokens": 22272,
+    "cost_usd": 0.01034,
+    "llm_steps": 10,
+    "tool_calls": 8,
+    "llm_latency_sum_s": 98.88
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 20133,
+      "output_tokens": 7088,
+      "cache_read_tokens": 14720,
+      "latency_s": 38.06,
+      "cost_usd": 0.00391545,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":240}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2922,
+      "output_tokens": 2507,
+      "cache_read_tokens": 2048,
+      "latency_s": 10.16,
+      "cost_usd": 0.0011591400000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 6911,
+      "output_tokens": 6467,
+      "cache_read_tokens": 4096,
+      "latency_s": 25.64,
+      "cost_usd": 0.0029528300000000005,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/db.py\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2200,
+      "output_tokens": 5481,
+      "cache_read_tokens": 1408,
+      "latency_s": 25.02,
+      "cost_usd": 0.00230944,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 63.1,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

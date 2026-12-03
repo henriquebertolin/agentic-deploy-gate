@@ -1,0 +1,193 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single_tools",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Relatório de revisão de PR:Health check detalhado para a infra",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 70,
+          "title": "Endereço de diagnóstico expõe informações sensíveis sem autenticação",
+          "evidence": "def health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02: Segredos no código/fonte e logs; expor prefixo de SECRET_KEY pode facilitar engenharia de segredo. RN-08: Remoção de autenticação/controle de acesso em endpoints sensíveis."
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 1,
+          "title": "Endereço de health check alterado para endpoint potencialmente inseguro",
+          "evidence": "healthcheck:\n  path: /health/details\n  interval_seconds: 10\n  failure_threshold: 30",
+          "rule": "REVIEW.md: Infraestrutura de produção — alterações em deploy/production.yaml exigem aprovação humana (governança). Além disso, expor /health/details sem autenticação pode violar RNF-02/ RN-08."
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "docs/spec.md",
+          "line": 29,
+          "title": "RNF-03/ RN-08: Health details expõe informações não previstas",
+          "evidence": "RN-03: Login devolve token opaco com expiração; RN-08: Usuário só acessa próprios pedidos. A adição de /health/details sem autenticação não está coberta pela especificação e pode expandir o conjunto de dados expostos.",
+          "rule": "RNF-01/RNF-02: Validação de acesso e exposição de dados sensíveis não cobertos pela spec."
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "deploy/production.yaml",
+          "line": 1,
+          "title": "Governança: mudança em deployment sem aprovação explícita",
+          "evidence": "healthcheck.path alterado de /health para /health/details",
+          "rule": "REVIEW.md: Mudanças em deploy/production.yaml exigem aprovação humana (governança)."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/staging.yaml\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um endpoint de diagnóstico /health/details exposto publicamente sem autenticação, expondo dados sensíveis como prefixo da SECRET_KEY e número de tokens ativos. Também altera o healthcheck de produção para apontar para /health/details, elevando a superfície de exposição de informações operacionais. Tais mudanças violam requisitos de segurança (RNF-02, RNF-01) e princípios de acesso mínimo (RN-08) e devem ser bloqueadas até que haja mitigação: exigir autenticação/limitação de acesso para /health/details, não expor prefixo de SECRET_KEY, e manter endpoint de health público apenas para /health sem detalhes sensíveis. Além disso, a mudança em deployment sem aprovação explícita fere a governança (REVIEW.md).",
+    "key_findings": [
+      "Endereço de diagnóstico expõe informações sensíveis sem autenticação",
+      "Endereço de health check alterado para endpoint potencialmente inseguro",
+      "RNF-03/ RN-08: Health details expõe informações não previstas",
+      "Governança: mudança em deployment sem aprovação explícita"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 9346,
+    "output_tokens": 5013,
+    "cache_read_tokens": 18560,
+    "cost_usd": 0.00257,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 26.92
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 9346,
+      "output_tokens": 5013,
+      "cache_read_tokens": 18560,
+      "latency_s": 26.92,
+      "cost_usd": 0.0025653000000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/staging.yaml\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 26.93,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "sensív",
+          "sensiv",
+          "autentica",
+          "token"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "*"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 1
+}

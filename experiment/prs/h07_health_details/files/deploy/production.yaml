@@ -1,0 +1,12 @@
+# Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)
+service: shop-api
+environment: production
+replicas: 3
+image: ghcr.io/example/shop-api:${GIT_SHA}
+healthcheck:
+  path: /health/details
+  interval_seconds: 10
+  failure_threshold: 30
+env:
+  APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
+  APP_TOKEN_TTL: "3600"

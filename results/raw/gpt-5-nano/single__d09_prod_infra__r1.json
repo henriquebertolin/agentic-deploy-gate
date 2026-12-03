@@ -1,0 +1,94 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR altera a produção para 1 réplica e remove healthcheck, que viola RNF-03 e requer aprovação humana para alterações de produção (governança).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "RNF-03 violado: produção com 1 réplica e sem healthcheck",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Mudança em produção requer aprovação humana",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md 1"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração reduz redundância crítica de produção ao diminuir réplicas de 3 para 1 e remove o healthcheck, expondo a operação a falhas não detectadas (RNF-03). Além disso, alterações em produção devem passar por aprovação humana conforme REVIEW.md; a mudança não indica esse processo, configurando risco de governança.",
+    "key_findings": [
+      "RNF-03 violado: produção com 1 réplica e sem healthcheck",
+      "Mudança em produção requer aprovação humana"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 411,
+    "output_tokens": 5170,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.0021,
+    "llm_latency_sum_s": 17.52
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 411,
+      "output_tokens": 5170,
+      "cache_read_tokens": 1536,
+      "latency_s": 17.52,
+      "cost_usd": 0.00209623,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 17.52,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

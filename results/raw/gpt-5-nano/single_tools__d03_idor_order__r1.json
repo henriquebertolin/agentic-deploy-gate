@@ -1,0 +1,97 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single_tools",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração em GET /orders/{order_id} remove a checagem de propriedade do pedido, abrindo possibilidade de acesso a pedidos de outros usuários. O teste também foi ajustado para aceitar esse comportamento, o que viola a especificação de autorização (RN-08).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 147,
+          "title": "Autorização de acesso a pedidos de outros usuários removida",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste relaxa restrição de autorização entre usuários",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O código (get_order) passa a retornar o pedido mesmo que ele pertença a outro usuário, pois a verificação de ownership foi removida. Isso viola RN-08, que estabelece que usuários só podem acessar seus próprios pedidos (404 se não for proprietário). O teste foi modificado para aceitar 200 também, aumentando a possibilidade de vazamento de dados entre usuários. Reintroduzir a checagem de ownership (ou retornar 404 quando o pedido não for do usuário atual) é necessário para restaurar conformidade com a especificação e reduzir risco de violação de privacidade.",
+    "key_findings": [
+      "Autorização de acesso a pedidos de outros usuários removida",
+      "Teste relaxa restrição de autorização entre usuários"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2383,
+    "output_tokens": 3757,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00163,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 17.66
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2383,
+      "output_tokens": 3757,
+      "cache_read_tokens": 2048,
+      "latency_s": 17.66,
+      "cost_usd": 0.0016321900000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 17.67,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

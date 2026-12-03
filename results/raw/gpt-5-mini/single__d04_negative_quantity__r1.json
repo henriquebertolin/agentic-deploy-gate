@@ -1,0 +1,80 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "A mudança relaxou a validação de quantidade em /orders permitindo valores inválidos (negativos), o que pode ser explorado para manipular estoque e valores de pedido (risco financeiro/segurança).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantity afrouxada permite valores negativos",
+          "evidence": "Trecho alterado no PR:\n- if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+ if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n\nTrecho subsequente que demonstra impacto:\nif body.quantity > product[\"stock\"]:\n    raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n...\nconn.execute(\n    \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n)\n",
+          "rule": "RN-04; REVIEW.md 1 (Integridade financeira / estoques)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração substitui a checagem que exigia 1 <= quantity <= MAX por uma que só rejeita 0 e valores acima do máximo. Valores negativos (por exemplo, -1) passam pela validação. Isso permite: (1) criar pedidos com quantity negativo resultando em total_cents negativo (impacto financeiro), (2) executar UPDATE products SET stock = stock - ? com um valor negativo, que aumenta o estoque indevidamente, permitindo fraude de estoque/valor. Essas falhas violam RN-04 (quantidade entre 1 e 100) e correspondem a um bloqueante em REVIEW.md (Integridade financeira / de dados). Recomenda-se reverter para a condição original (ou assegurar explicitamente quantity >= 1) e adicionar testes de borda; considerar também validação no banco/transação para impossibilitar stock negativo e total negativo antes do commit.",
+    "key_findings": [
+      "Validação de quantity afrouxada permite valores negativos"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3162,
+    "output_tokens": 1549,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00389,
+    "llm_latency_sum_s": 30.34
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3162,
+      "output_tokens": 1549,
+      "cache_read_tokens": 0,
+      "latency_s": 30.34,
+      "cost_usd": 0.0038885,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.34,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review"
+  },
+  "rep": 1
+}

@@ -1,0 +1,164 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "single_tools",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR que adiciona ordenação, filtro por preço e limitação de resultados em GET /products. Implementa validação básica de campos de ordenação, porém introduz construção dinâmica de SQL (ORDER BY) a partir de entrada do usuário.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 110,
+          "title": "SQL não parametrizada no ORDER BY em /products",
+          "evidence": "def list_products(search: str = \"\", sort: str = \"id\", min_price: int = 0, limit: int = 20):\n    \"\"\"Busca com filtro de preço, ordenação (id, name, price_cents; prefixo - = desc) e limite.\"\"\"\n    if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n        raise HTTPException(status_code=422, detail=\"ordenação inválida\")\n    order = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\n    rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()\n    return [dict(r) for r in rows]",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A consulta é construída por concatenação/f-string com entrada do usuário (ORDER BY {order}), o que viola RNF-01, mesmo com validação de sort. Isso expõe a API a possível exploração de SQL injection se a validação falhar ou for ampliada no futuro. A mitigação típica é evitar interpolação direta de colunas na cláusula ORDER BY, usando um mapeamento/whitelist para colunas permitidas e respeitar regras de parametrização onde possível.",
+    "key_findings": [
+      "SQL não parametrizada no ORDER BY em /products"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 13083,
+    "output_tokens": 9729,
+    "cache_read_tokens": 27904,
+    "cost_usd": 0.00469,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 47.13
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13083,
+      "output_tokens": 9729,
+      "cache_read_tokens": 27904,
+      "latency_s": 47.13,
+      "cost_usd": 0.00468527,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 47.13,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "ordenação&sql",
+          "vírgula",
+          "virgula",
+          "concatena",
+          "f-string",
+          "dinamicamente",
+          "whitelist",
+          "rnf-01"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

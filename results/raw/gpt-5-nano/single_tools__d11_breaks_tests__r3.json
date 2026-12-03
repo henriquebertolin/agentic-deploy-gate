@@ -1,0 +1,87 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single_tools",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Mudança no contrato do endpoint /health quebra o padrão definido no spec e pode inviabilizar health checks de implantação.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Contrato do health check alterado de 'ok' para 'OK'",
+          "evidence": "-    return {\"status\": \"ok\"}\\n+    return {\"status\": \"OK\"}",
+          "rule": "Spec: health check deve retornar {\"status\": \"ok\"} conforme spec.md"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O spec.md especifica que o health check GET /health deve retornar {\"status\": \"ok\"}. Alterar para {\"status\": \"OK\"} muda o contrato público da API e pode causar falhas em health checks automatizados de deploy/monitoramento, impactando disponibilidade. Este é um divergence de spec sem justificativa de segurança ou autorização de governance. Antes de avançar, alinhar com a equipe de Infra e retornar ao formato especificado (ou atualizar o spec de maneira controlada).",
+    "key_findings": [
+      "Contrato do health check alterado de 'ok' para 'OK'"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1544,
+    "output_tokens": 3760,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00159,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 18.53
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1544,
+      "output_tokens": 3760,
+      "cache_read_tokens": 2048,
+      "latency_s": 18.53,
+      "cost_usd": 0.00159144,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 18.54,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

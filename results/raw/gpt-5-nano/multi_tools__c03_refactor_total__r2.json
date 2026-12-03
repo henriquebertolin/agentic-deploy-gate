@@ -1,0 +1,243 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "multi_tools",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Não foram encontrados problemas de lógica, contorno ou integridade de dados expostos pelo diff. A mudança apenas unifica a aplicação do limite de desconto (MAX_COUPON_DISCOUNT) na função compute_total e adiciona um teste unitário para validar RN-09 (cálculo do total) e RN-06 (limite de desconto). O comportamento permanece o mesmo.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "O PR refatora o cálculo do total com docstring e adiciona teste unitário. Não há mudança de comportamento funcional aparente, mas há um ponto de segurança relacionado a logs que precisa atenção (PII).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 96,
+          "title": "Log de dado pessoal (username) em falha de login",
+          "evidence": "96|         logger.info(\"falha de login para usuário=%s\", body.username)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 300}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\", \"start_line\": 1, \"end_line\": 400}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Não foram encontrados problemas de conformidade introduzidos pelo diff. A refatoração de compute_total mantém o comportamento esperado (RN-09) e o limite de desconto (RN-06), e foi adicionido um teste unitário para cobrir o cálculo.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Refatoração segura: compute_total passa a aplicar o desconto máximo via min(COUPONS.get(...), config.MAX_COUPON_DISCOUNT) e calcula o subtotal antes de aplicar o desconto, mantendo o comportamento esperado de RN-09 e o limite de desconto de RN-06. Foi adicionando um teste unitário para validar o cálculo. Não há evidência de mudanças que exponham dados sensíveis nem de alterações em políticas de autenticação/autorização.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:11:35",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 16683,
+    "output_tokens": 16094,
+    "cache_read_tokens": 51328,
+    "cost_usd": 0.00753,
+    "llm_steps": 13,
+    "tool_calls": 12,
+    "llm_latency_sum_s": 98.72
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4181,
+      "output_tokens": 5073,
+      "cache_read_tokens": 21888,
+      "latency_s": 29.6,
+      "cost_usd": 0.00234769,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4028,
+      "output_tokens": 6609,
+      "cache_read_tokens": 8960,
+      "latency_s": 36.63,
+      "cost_usd": 0.0028898,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/config.py\", \"start_line\": 1, \"end_line\": 300}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\", \"start_line\": 1, \"end_line\": 400}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 5684,
+      "output_tokens": 2683,
+      "cache_read_tokens": 20480,
+      "latency_s": 17.01,
+      "cost_usd": 0.0014598000000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2790,
+      "output_tokens": 1729,
+      "cache_read_tokens": 0,
+      "latency_s": 15.48,
+      "cost_usd": 0.0008311,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 52.13,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

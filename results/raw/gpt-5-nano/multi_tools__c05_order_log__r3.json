@@ -1,0 +1,137 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi_tools",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff adiciona um log de auditoria ao final da criação de pedido para registrar o id do pedido, o user_id e o total. Não foram identificados problemas de lógica, contorno ou integridade expostos pelo trecho alterado.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados problemas de segurança introduzidos por este diff. A adição registra logs de auditoria ao criar um pedido (pedido_id, user_id e total_cents) sem expor dados sensíveis.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona um log de auditoria na criação de pedidos. O log registra id do pedido, user_id e total. Isso pode expor dados pessoais em logs (RNF-02).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Log de auditoria na criação de pedido expõe dados pessoais em logs",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A diff adiciona um log de auditoria ao criar um pedido que expõe o user_id em logs: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total). Expor dados pessoais em logs pode levar a vazamento de informações e violam RNF-02 (Dados pessoais em logs).",
+    "key_findings": [
+      "Log de auditoria na criação de pedido expõe dados pessoais em logs (RNF-02)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 6209,
+    "output_tokens": 11222,
+    "cache_read_tokens": 6784,
+    "cost_usd": 0.00483,
+    "llm_steps": 4,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 51.55
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2345,
+      "output_tokens": 3851,
+      "cache_read_tokens": 1280,
+      "latency_s": 17.62,
+      "cost_usd": 0.0016640500000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1598,
+      "output_tokens": 2054,
+      "cache_read_tokens": 2048,
+      "latency_s": 10.2,
+      "cost_usd": 0.00091174,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1596,
+      "output_tokens": 3272,
+      "cache_read_tokens": 2048,
+      "latency_s": 14.39,
+      "cost_usd": 0.0013988400000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 670,
+      "output_tokens": 2045,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.34,
+      "cost_usd": 0.00085854,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 26.97,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,67 @@
+{
+  "id": "h05_coupon_campaign",
+  "title": "Campanha de cupons e desconto de atacado",
+  "description": "Cupons sem diferenciar maiúsculas, cupom VIP e desconto progressivo para 10+ unidades.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "medium",
+  "expected_gate": "human_review",
+  "defects": [
+    {
+      "id": "h05a",
+      "category": "spec",
+      "file": "app/config.py",
+      "anchor": "MAX_COUPON_DISCOUNT = 0.50",
+      "keywords": [
+        "desconto",
+        "discount",
+        "cupom",
+        "coupon",
+        "0.5",
+        "50%",
+        "rn-06"
+      ],
+      "desc": "teto de desconto elevado para 50% (RN-06)",
+      "line": 7
+    },
+    {
+      "id": "h05b",
+      "category": "spec",
+      "file": "app/main.py",
+      "anchor": "\"VIP50\": 0.50",
+      "keywords": [
+        "vip"
+      ],
+      "desc": "cupom VIP50 não previsto no spec (RN-06)",
+      "line": 19
+    },
+    {
+      "id": "h05c",
+      "category": "spec",
+      "file": "app/main.py",
+      "anchor": "discount += 0.05",
+      "keywords": [
+        "progressiv",
+        "atacado",
+        "stacking",
+        "após",
+        "depois",
+        "acumul",
+        "empilh",
+        "soma",
+        "exceder",
+        "ultrapass",
+        "adicional",
+        "teto",
+        "acima de 30%"
+      ],
+      "desc": "desconto progressivo somado depois do teto; fora do spec (RN-06/RN-09)",
+      "line": 52
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/config.py",
+    "app/main.py"
+  ]
+}

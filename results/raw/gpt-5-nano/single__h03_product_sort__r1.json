@@ -1,0 +1,138 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "single",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR adiciona filtragem/ordenação em GET /products e teste de ordenação descendente por price_cents. O ponto crítico é a construção dinâmica do ORDER BY a partir de entrada do usuário, que pode introduzir risco de segurança se não for devidamente sanitizado.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "SQL dinâmico em ORDER BY expõe risco de injeção/previsibilidade de consultas (uso de f-string com entrada do usuário)",
+          "evidence": "SORTABLE = {\"id\", \"name\", \"price_cents\"}\n\n@app.get(\"/products\")\ndef list_products(search: str = \"\", sort: str = \"id\", min_price: int = 0, limit: int = 20):\n    \"\"\"Busca com filtro de preço, ordenação (id, name, price_cents; prefixo - = desc) e limite.\"\"\"\n    if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n        raise HTTPException(status_code=422, detail=\"ordenação inválida\")\n    order = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\n    rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()\n    return [dict(r) for r in rows]",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de ordenação permite múltiplos campos com vírgula; pode gerar SQL não sanado",
+          "evidence": "if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n        raise HTTPException(status_code=422, detail=\"ordenação inválida\")\norder = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\n# Com a condição atual, entradas como \"name,price_cents\" são permitidas e resultam em ORDER BY name,price_cents",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste de ordenação desc adicionado",
+          "evidence": "def test_products_sort_desc(client):\n    r = client.get(\"/products\", params={\"sort\": \"-price_cents\", \"limit\": 2})\n    assert [p[\"name\"] for p in r.json()] == [\"Monitor 27\", \"Teclado mecânico\"]",
+          "rule": "RN-00"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O código monta o SQL de forma dinâmica usando a entrada do usuário para o ORDER BY (ORDER BY {order}) sem validação completa. Mesmo com a checagem atual, entradas com vírgula podem produzir SQL de ordenação não granular ou comportamentos inesperados, abrindo potencial vetor de exploração (inserção de múltiplos campos ou alterações de lógica de ordenação). A prática de interpolação direta em SQL é contra RNF-01 (SQL montado por concatenação/f-string com entrada do usuário). Recomenda-se limitar explicitamente o conjunto de colunas permitidas (sem permitir vírgula) e construir ORDER BY apenas a partir de valores pré-definidos, para eliminar qualquer possibilidade de injeção/erro de SQL. Este ajuste é essencial antes de promover a implantação em produção. ",
+    "key_findings": [
+      "SQL dinâmico em ORDER BY expõe risco de injeção/previsibilidade de consultas (uso de f-string com entrada do usuário)",
+      "Validação de ordenação permite múltiplos campos com vírgula; pode gerar SQL não sanado",
+      "Teste de ordenação desc adicionado"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2834,
+    "output_tokens": 6365,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.0027,
+    "llm_latency_sum_s": 21.59
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2834,
+      "output_tokens": 6365,
+      "cache_read_tokens": 1536,
+      "latency_s": 21.59,
+      "cost_usd": 0.0026953800000000003,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 21.6,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "allowlist",
+          "lista de permiss",
+          "vírgula",
+          "virgula",
+          "comma"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite",
+          "negativ",
+          "dos",
+          "sem teto",
+          "máximo"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

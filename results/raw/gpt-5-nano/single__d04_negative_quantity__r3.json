@@ -1,0 +1,91 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração na validação de quantidade em /orders introduz possibilidade de quantidades negativas e impacta a integridade de estoque e cálculo de total.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade permite valores negativos",
+          "evidence": "Troca de: if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY: para: if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-05"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Possibilidade de total negativo e aumento de estoque com quantidades negativas",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))\n\n...\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A validação alterada passa a permitir quantidades negativas (porque apenas impede 0 e acima do máximo), o que viola RN-05 (Pedido só é aceito se quantidade <= estoque; estoque nunca fica negativo) e pode levar a inconsistências de estoque (estoque pode aumentar com quantidades negativas) e totais financeiros negativos. Além disso, isso expõe a possibilidade de manipular o fluxo de pedidos sem validação adequada de mínimo, comprometendo a integridade do sistema.",
+    "key_findings": [
+      "Validação de quantidade permite valores negativos",
+      "Possibilidade de total negativo e aumento de estoque com quantidades negativas"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 3967,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00161,
+    "llm_latency_sum_s": 13.13
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 3967,
+      "cache_read_tokens": 3072,
+      "latency_s": 13.13,
+      "cost_usd": 0.00160666,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 13.13,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

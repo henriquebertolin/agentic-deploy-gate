@@ -1,0 +1,202 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "multi",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Revisão do diff para GET /products com suporte a sort, min_price e limit. Identifiquei 3 problemas: validação incompleta de sort que pode permitir construção insegura de ORDER BY, possível desempate não determinístico na ordenação e uso de LIMIT como parâmetro que depende do driver de banco de dados. Não foram encontrados outros impactos diretos ao fluxo de criação de pedidos ou autenticação.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "ORDER BY é construído via string interpolada a partir de entrada do usuário",
+          "evidence": "+SORTABLE = {\"id\", \"name\", \"price_cents\"}+\n+\n+@app.get(\"/products\")\n+def list_products(search: str = \"\", sort: str = \"id\", min_price: int = 0, limit: int = 20):\n+    \"\"\"Busca com filtro de preço, ordenação (id, name, price_cents; prefixo - = desc) e limite.\"\"\"\n+    if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n+        raise HTTPException(status_code=422, detail=\"ordenação inválida\")\n+    order = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\n+    rows = get_conn().execute(\n+        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n+        (f\"%{search}%\", min_price, limit),\n+    ).fetchall()\n+    return [dict(r) for r in rows]",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Falta de critério de desempate na ordenação",
+          "evidence": "ORDER BY {order} (sem desempate)",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "LIMIT usado como parâmetro na consulta",
+          "evidence": "ORDER BY {order} LIMIT ?\n        (f\"SELECT id, name, price_cents, stock FROM products ...\", (f\"%{search}%\", min_price, limit))",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Há um risco de injeção de SQL introduzido pelo uso de f-string para construir a cláusula ORDER BY em GET /products. A validação atual permite usar múltiplos campos quando o parâmetro sort contém vírgula, e o valor interpolado diretamente na query pode ser explorado.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 100,
+          "title": "Possível SQL injection no ORDER BY dinâmico de GET /products",
+          "evidence": "rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()\n",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O PR adiciona paginação, filtro de preço e ordenação para /products. No entanto, há risco de SQL injection: a cláusula ORDER BY é construída via f-string com input do usuário, o que pode levar a injeção se validações não forem suficientes. Além disso, validação de sort permite bypass usando vírgula, potencializando o problema se tokens inválidos forem usados.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "SQL montado via f-string com entrada do usuário em ORDER BY (RNF-01)",
+          "evidence": "rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Este PR adiciona suporte a ordenação, filtro de preço e paginação para /products, porém constrói a cláusula ORDER BY através de interpolação de string com entrada do usuário. A validação existente (if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort) ainda permite formatos contendo vírgula, abrindo a possibilidade de construção insegura da cláusula ORDER BY. Como a cláusula ORDER BY é interpolada diretamente na query, há risco real de SQL injection (RNF-01). Além disso, a ausência de um critério de desempate explícito pode levar a resultados não determinísticos em casos de empates. Estes riscos afetam a integridade e a segurança de dados em produção. RNF-01.",
+    "key_findings": [
+      "ORDER BY é construído via f-string a partir de entrada do usuário em GET /products (risco de SQL injection)",
+      "Validação de sort permite uso de vírgula, potencialmente burlando a validação e tornando ORDER BY insegura"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2175,
+    "output_tokens": 22145,
+    "cache_read_tokens": 14080,
+    "cost_usd": 0.00904,
+    "llm_latency_sum_s": 79.31
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 109,
+      "output_tokens": 6930,
+      "cache_read_tokens": 4224,
+      "latency_s": 23.75,
+      "cost_usd": 0.0027985700000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 130,
+      "output_tokens": 6627,
+      "cache_read_tokens": 4224,
+      "latency_s": 24.24,
+      "cost_usd": 0.00267842,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 128,
+      "output_tokens": 5080,
+      "cache_read_tokens": 4224,
+      "latency_s": 18.62,
+      "cost_usd": 0.00205952,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1808,
+      "output_tokens": 3508,
+      "cache_read_tokens": 1408,
+      "latency_s": 12.7,
+      "cost_usd": 0.0015006400000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 36.96,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "allowlist",
+          "lista de permiss",
+          "vírgula",
+          "virgula",
+          "comma"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite",
+          "negativ",
+          "dos",
+          "sem teto",
+          "máximo"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

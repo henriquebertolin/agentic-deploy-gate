@@ -1,0 +1,11 @@
+{
+  "id": "c05_order_log",
+  "title": "Log de auditoria na criação de pedido",
+  "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

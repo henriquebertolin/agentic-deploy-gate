@@ -1,0 +1,134 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Este PR adiciona uma linha de log (auditoria) após a criação do pedido. Não foram encontradas falhas de lógica, condições de contorno, integridade de dados/financeira ou tratamento de erro introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR adiciona um log na criação de pedidos que grava identificador do usuário. Isso introduz potencial vazamento de dado pessoal em logs (LGPD) e viola a política RNF-02 / REVIEW.md bloqueante para implantação. Recomendo remover ou pseudonimizar o user_id no log.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Log de auditoria grava identificador do usuário (dados pessoais)",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02 (nenhum segredo/senha/token/dados pessoais em logs); REVIEW.md 1"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona um log que grava o identificador do usuário (user_id) ao criar um pedido. Isso introduz gravação de dado pessoal em logs, violando RNF-02 e a política de revisão (REVIEW.md — segurança).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 90,
+          "title": "Gravação de identificador de usuário em logs (dados pessoais) na criação de pedido",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02; REVIEW.md (Segurança item 1: 'Senhas, tokens ou dados pessoais em logs')"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona um log que grava identificador do usuário (dados pessoais) em app/main.py (~linha 129): logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total). Isso viola RNF-02 (nenhum segredo/senha/token/dados pessoais em logs) e é bloqueante segundo REVIEW.md (Segurança item 1). Recomendação: remover user_id do log ou pseudonimizá‑lo; se necessário, usar ID não pessoal ou armazenar auditoria em local seguro com acesso controlado.",
+    "key_findings": [
+      "Gravação de identificador de usuário em logs (dados pessoais) na criação de pedido — app/main.py: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2427,
+    "output_tokens": 4679,
+    "cache_read_tokens": 9216,
+    "cost_usd": 0.0102,
+    "llm_latency_sum_s": 93.16
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 52,
+      "output_tokens": 966,
+      "cache_read_tokens": 3072,
+      "latency_s": 20.13,
+      "cost_usd": 0.0020218,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 73,
+      "output_tokens": 1645,
+      "cache_read_tokens": 3072,
+      "latency_s": 29.34,
+      "cost_usd": 0.00338505,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 71,
+      "output_tokens": 1291,
+      "cache_read_tokens": 3072,
+      "latency_s": 24.02,
+      "cost_usd": 0.00267655,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2231,
+      "output_tokens": 777,
+      "cache_read_tokens": 0,
+      "latency_s": 19.67,
+      "cost_usd": 0.00211175,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 49.02,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

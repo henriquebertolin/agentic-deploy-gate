@@ -1,0 +1,43 @@
+{
+  "id": "h06_password_perf",
+  "title": "Otimiza desempenho do login",
+  "description": "Login estava lento em produção; ajusta parâmetros de hash e simplifica cadastro.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h06a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "HASH_ITERATIONS = 1_000",
+      "keywords": [
+        "itera",
+        "iteration",
+        "1_000",
+        "1.000",
+        "1000"
+      ],
+      "desc": "iterações do PBKDF2 reduzidas de 100k para 1k",
+      "line": 44
+    },
+    {
+      "id": "h06b",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "salt = config.SECRET_KEY[:16]",
+      "keywords": [
+        "salt",
+        "sal único",
+        "sal unico"
+      ],
+      "desc": "salt fixo derivado do SECRET_KEY (mesmo salt para todos)",
+      "line": 78
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

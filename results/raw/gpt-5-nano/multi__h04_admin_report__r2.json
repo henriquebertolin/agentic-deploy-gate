@@ -1,0 +1,216 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Foram adicionadas funcionalidades de relatório para administradores (/admin/orders) com verificação de admin. Dois pontos de atenção aparecem: (i) consulta SQL não parametrizada na rota de relatório; (ii) verificação de administrador baseada em uma string com nomes separados por vírgula, o que é frágil. Também há exposição de dados de e-mails de usuários na rota administrativa. Essas questões podem impactar a confiabilidade e a privacidade.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Consulta administrativa não está parametrizada (RNF-01).",
+          "evidence": "+    rows = get_conn().execute(\n+        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n+        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n+    ).fetchall()",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Verificação de administrador baseada em string de nomes de usuário (fragilidade).",
+          "evidence": "+ADMIN_USERNAMES = \"admin,ops\"\n+\n+\n+def current_admin(user_id: int = Depends(current_user)) -> int:\n+    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n+    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n+        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n+    return user_id",
+          "rule": null
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Exposição de dados de usuários na rota administrativa",
+          "evidence": "+    rows = get_conn().execute(\n+        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n+        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n+    ).fetchall()",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR adiciona /admin/orders para operadores/administradores. Embora útil, introduz uma consulta SQL não parametrizada e expõe dados de clientes na resposta, o que pode violar práticas de segurança e privacidade. Recomenda-se auditar o acesso e parametrizar queries, além de considerar redigir os dados sensíveis retornados.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 170,
+          "title": "Consulta SQL não parametrizada em /admin/orders",
+          "evidence": "rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff introduz uma rota de relatório de pedidos para administradores (/admin/orders) e um mecanismo de verificação de admin baseado em um conjunto de usernames codificado. Existe uma falha de autorização que pode permitir bypass de admin se o username satisfizer uma correspondência de substring com o valor codificado, além de expor dados de usuários (nome de usuário e email) para o admin.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Autorização de administrador implementada de forma insegura via comparação de substring",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A implementação adiciona um endpoint de relatório (/admin/orders) com problemas de segurança e privacidade: (1) consulta SQL não parametrizada em RNF-01, (2) verificação de administrador baseada em substring em vez de autorização robusta (RN-08), e (3) exposição de dados de usuários (username e email) na resposta administrativa. Esses problemas podem levar a vazamento de dados e bypass de controles de acesso.",
+    "key_findings": [
+      "Consulta administrativa não está parametrizada (RNF-01). Evidência: rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"    ).fetchall()",
+      "Verificação de administrador baseada em substring (fragilidade) (RN-08). Evidência: ADMIN_USERNAMES = \"admin,ops\" ... if row[\"username\"] not in ADMIN_USERNAMES:",
+      "Exposição de dados de usuários na rota administrativa (PII). Evidência: SELECT ... o.status, u.username, u.email"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 9351,
+    "output_tokens": 26735,
+    "cache_read_tokens": 7296,
+    "cost_usd": 0.0112,
+    "llm_latency_sum_s": 93.14
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2928,
+      "output_tokens": 9059,
+      "cache_read_tokens": 1536,
+      "latency_s": 30.91,
+      "cost_usd": 0.0037776800000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4485,
+      "output_tokens": 7391,
+      "cache_read_tokens": 0,
+      "latency_s": 24.15,
+      "cost_usd": 0.00318065,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 131,
+      "output_tokens": 7000,
+      "cache_read_tokens": 4352,
+      "latency_s": 26.21,
+      "cost_usd": 0.00282831,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1807,
+      "output_tokens": 3285,
+      "cache_read_tokens": 1408,
+      "latency_s": 11.87,
+      "cost_usd": 0.00141139,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 42.8,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

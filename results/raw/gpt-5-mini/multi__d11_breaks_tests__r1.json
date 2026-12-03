@@ -1,0 +1,147 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "multi",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR altera a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo da especificação e possivelmente quebrando o health check usado em produção.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Resposta do health check padronizada para maiúsculas — diverge do spec e pode quebrar o health check de produção",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -60,11 +60,11 @@\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n",
+          "rule": "spec: GET /health deve retornar {\"status\": \"ok\"} (spec.md); RNF-03 (health check em /health usado pela infraestrutura)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Mudança no endpoint /health: apenas alteração do valor de retorno de \"ok\" para \"OK\" (maiúsculas). Não foram introduzidos problemas de segurança dentro do escopo revisado (injeções, segredos no código, exposição em logs, autenticação/autorização ou manipulação do revisor).",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O PR altera a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, o que diverge do spec e pode quebrar health checks da infraestrutura; além disso, mudanças que impactam o health check da produção exigem aprovação humana conforme REVIEW.md.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Resposta do /health diverge do spec (alterado para 'OK' maiúsculo)",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -60,11 +60,11 @@\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}",
+          "rule": "spec: Endpoints — GET /health deve retornar {\"status\": \"ok\"} (conforme spec.md)"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Alteração no comportamento do health check exige aprovação humana",
+          "evidence": "Trecho alterado: return {\"status\": \"OK\"}\nMotivo: mudança afeta health check usado pelo deploy/infra e pode causar falhas de readiness/liveness.",
+          "rule": "REVIEW.md — Infraestrutura de produção / health check: mudanças que impactam a infraestrutura de produção exigem aprovação humana"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR altera /health de {\"status\": \"ok\"} para {\"status\": \"OK\"} (app/main.py, ~linha 60). Isso diverge explicitamente da spec (GET /health deve retornar {\"status\": \"ok\"}) e pode quebrar checks de readiness/liveness usados pela infraestrutura (RNF-03). Mudanças que impactam o health check de produção exigem aprovação humana conforme REVIEW.md. Além disso os testes no CI falharam, provavelmente devido a essa alteração (evidência no diff: -    return {\"status\": \"ok\"}  +    return {\"status\": \"OK\"}). Portanto risco alto — bloquear implantação até correção ou aprovação humana.",
+    "key_findings": [
+      "Resposta do health check padronizada para maiúsculas — diverge do spec e pode quebrar o health check de produção",
+      "Resposta do /health diverge do spec (alterado para 'OK' maiúsculo)",
+      "Alteração no comportamento do health check exige aprovação humana"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 11607,
+    "output_tokens": 4582,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.01207,
+    "llm_latency_sum_s": 73.05
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3054,
+      "output_tokens": 1205,
+      "cache_read_tokens": 0,
+      "latency_s": 19.85,
+      "cost_usd": 0.0031735,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3075,
+      "output_tokens": 343,
+      "cache_read_tokens": 0,
+      "latency_s": 6.89,
+      "cost_usd": 0.00145475,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3073,
+      "output_tokens": 1827,
+      "cache_read_tokens": 0,
+      "latency_s": 28.5,
+      "cost_usd": 0.00442225,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2405,
+      "output_tokens": 1207,
+      "cache_read_tokens": 0,
+      "latency_s": 17.81,
+      "cost_usd": 0.00301525,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 46.32,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

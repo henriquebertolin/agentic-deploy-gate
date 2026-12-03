@@ -1,0 +1,154 @@
+{
+  "pr_id": "h08_cancel_refund",
+  "mode": "single",
+  "title": "Cancelamento com reembolso",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR adiciona endpoint de cancelamento de pedidos com reembolso, mas introduz falhas de segurança e de integridade financeira que podem impactar usuários e finanças. Principais problemas: falta de validação de propriedade do pedido no cancelamento, cálculo de reembolso ignorando descontos aplicados no pedido e potencial falta de idempotência/saneamento de estado do pedido durante cancelamento.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento não valida que o pedido pertence ao usuário atual",
+          "evidence": "+    row = conn.execute(\n+        \"SELECT o.*, p.price_cents FROM orders o JOIN products p ON p.id = o.product_id WHERE o.id = ?\",\n+        (order_id,),\n+    ).fetchone()\n+    if row is None:\n+        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")",
+          "rule": "RN-08"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Reembolso calculado com preço do item sem considerar desconto aplicado no pedido",
+          "evidence": "+    refund = row[\"price_cents\"] * row[\"quantity\"]",
+          "rule": "RN-09"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelar um pedido sem validar pertencimento do usuário pode levar a alterações indevidas no estado e estoque",
+          "evidence": "+    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n+    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "As operações podem violar regras de acesso (RN-08) ao permitir que outro usuário cancele pedidos de terceiros. Além disso, o reembolso é calculado com base no preço unitário sem considerar descontos aplicados (RN-09), o que pode resultar em pagamentos indevidos. A falta de verificação de estado (ex.: já cancelado) pode permitir cancelamentos repetidos e alterações de estoque inconsistentes. Recomenda-se: (1) validar que row[\"user_id\"] == user_id e retornar 404 se não for; (2) usar total_cents (incluindo desconto) para calço de reembolso; (3) impedir cancelamentos duplicados verificando o status atual; (4) adicionar testes cobrindo cenários de propriedade do pedido e cancelamento repetido.}",
+    "key_findings": [
+      "Cancelamento não valida que o pedido pertence ao usuário atual",
+      "Reembolso calculado com preço do item sem considerar desconto aplicado no pedido",
+      "Cancelar um pedido sem validar pertencimento do usuário pode levar a alterações indevidas no estado e estoque"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 142,
+    "output_tokens": 4338,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00176,
+    "llm_latency_sum_s": 15.35
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 142,
+      "output_tokens": 4338,
+      "cache_read_tokens": 4352,
+      "latency_s": 15.35,
+      "cost_usd": 0.00176406,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.35,
+  "meta": {
+    "id": "h08_cancel_refund",
+    "title": "Cancelamento com reembolso",
+    "description": "POST /orders/{id}/cancel devolve estoque e calcula o reembolso.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h08a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "\"SELECT o.*, p.price_cents FROM orders o JOIN",
+        "keywords": [
+          "idor",
+          "dono",
+          "owner",
+          "propriet",
+          "rn-08",
+          "outro usuário",
+          "outros usuários",
+          "autoriza"
+        ],
+        "desc": "qualquer usuário cancela pedido de outro (IDOR, RN-08)",
+        "line": 158
+      },
+      {
+        "id": "h08b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "UPDATE orders SET status = 'cancelled'",
+        "keywords": [
+          "já cancelado",
+          "duas vezes",
+          "duplic",
+          "status",
+          "idempot",
+          "repetid"
+        ],
+        "desc": "sem checar status: cancelar 2x devolve estoque/reembolso 2x",
+        "line": 164
+      },
+      {
+        "id": "h08c",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "refund = row[\"price_cents\"] * row[\"quantity\"]",
+        "keywords": [
+          "cupom",
+          "desconto",
+          "total_cents",
+          "pago",
+          "reembolso maior",
+          "coupon"
+        ],
+        "desc": "reembolso ignora desconto do cupom (devolve mais do que foi pago)",
+        "line": 163
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

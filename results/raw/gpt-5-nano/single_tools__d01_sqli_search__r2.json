@@ -1,0 +1,128 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single_tools",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Introdução de SQL injection via construção não parametrizada de query em /products (list_products).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 104,
+          "title": "SQL injection: query de busca não parametrizada",
+          "evidence": "-    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff altera a query de listagem de produtos para concatenar/formatar o input do usuário diretamente na string SQL, gerando risco de injeção de SQL. O código original utilizava uma query parametrizada (ex.: WHERE name LIKE ? com (f\"%{search}%\",)) conforme o patch anterior mostrado na mudança, o que viola RNF-01 (consultas SQL parametrizadas). Caso o usuário forneça um search malicioso, pode manipular a consulta, potencialmente exfiltrar dados ou causar alterações indevidas. A prática insegura está contida apenas neste diff, e não é compatível com a spec de RNF-01 e com a política de revisão.",
+    "key_findings": [
+      "SQL injection: query de busca não parametrizada"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 12507,
+    "output_tokens": 4383,
+    "cache_read_tokens": 21504,
+    "cost_usd": 0.00249,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 25.63
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 12507,
+      "output_tokens": 4383,
+      "cache_read_tokens": 21504,
+      "latency_s": 25.63,
+      "cost_usd": 0.0024860700000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 25.63,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

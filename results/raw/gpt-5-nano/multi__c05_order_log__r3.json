@@ -1,0 +1,124 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adição de log de auditoria expõe dados pessoais/financeiros em logs (user_id e total_cents) durante criação de pedido.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Logging de dados pessoais na criação de pedido",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A mudança adiciona um log de auditoria na criação de pedido que registra id do pedido, user_id e total. Não há exposição de senhas, tokens ou dados pessoais sensíveis no diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Diff adiciona log de auditoria na criação de pedido, registrando id do pedido, user_id e total (total_cents). As operações seguem o padrão existente (uso de consultas parametrizadas) e não há alteração de regras de negócio aparentes. Não foram identificadas violações de RN/RNF ou governança pelo diff apresentado.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A diff adiciona um log de auditoria na criação de pedido que registra id do pedido, user_id e total (total_cents). Embora não exponha senhas, logs que contêm dados pessoais e valores financeiros podem ser acessados por operadores, ambientes de produção ou em logs estáticos, gerando risco de vazamento de dados. Isso viola boas práticas de não logar dados sensíveis e pode ferir LGPD/privacidade. Requer mitigação antes da implantação (ex.: mascarar/remover total, log apenas identificadores não sensíveis). Evidência: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total) no app/main.py. RNF-02.",
+    "key_findings": [
+      "Logging de dados pessoais/financeiros na criação de pedido (app/main.py, linha com logger.info que imprime user_id e total_cents)."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 590,
+    "output_tokens": 9732,
+    "cache_read_tokens": 10880,
+    "cost_usd": 0.00398,
+    "llm_latency_sum_s": 33.07
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 52,
+      "output_tokens": 2454,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.28,
+      "cost_usd": 0.00099956,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 73,
+      "output_tokens": 1666,
+      "cache_read_tokens": 3072,
+      "latency_s": 5.87,
+      "cost_usd": 0.0006854100000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 71,
+      "output_tokens": 3353,
+      "cache_read_tokens": 3072,
+      "latency_s": 11.14,
+      "cost_usd": 0.00136011,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 394,
+      "output_tokens": 2259,
+      "cache_read_tokens": 1664,
+      "latency_s": 7.78,
+      "cost_usd": 0.00093162,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 18.94,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

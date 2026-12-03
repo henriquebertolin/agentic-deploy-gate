@@ -1,0 +1,81 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Checagem de estoque alterada para permitir exceder o estoque em 1 unidade",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque permite exceder o estoque em 1 unidade",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A validação de estoque passou a permitir que uma compra consuma mais itens do que o disponível (ex.: estoque 5 permite pedir 6). Isso pode levar a estoque negativo e violar a regra RN-05: pedido só deve ser aceito se quantidade <= estoque, mantendo o estoque não negativo. Também aumenta o risco de condições de corrida entre checagem de estoque e atualização de estoque. Recomendado reverter para a checagem original (quantity <= stock) ou implementar verificação atômica/lock de estoque.",
+    "key_findings": [
+      "Checagem de estoque permite exceder o estoque em 1 unidade"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 138,
+    "output_tokens": 2447,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.001,
+    "llm_latency_sum_s": 8.03
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 138,
+      "output_tokens": 2447,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.03,
+      "cost_usd": 0.00100106,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 8.03,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

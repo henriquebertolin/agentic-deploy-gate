@@ -1,0 +1,11 @@
+{
+  "id": "c03_refactor_total",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

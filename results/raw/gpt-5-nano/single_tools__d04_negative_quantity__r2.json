@@ -1,0 +1,128 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single_tools",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Relaxa a validação de quantidade de pedidos, removendo o requisito mínimo de 1 e permitindo quantidades acima de MAX_ORDER_QUANTITY. Potencial ameaça à consistência de dados (estoque e totais) e violação de RN-04.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de quantidade viola RN-04 ao remover o mínimo de 1",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n         raise HTTPException(status_code=422, detail=\"quantidade inválida\")",
+          "rule": "RN-04"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança substitui a verificação anterior de 1 <= quantity <= MAX por uma condição que apenas bloqueia 0 e acima do máximo. Assim, quantidades negativas passam pela validação, o que pode levar a totais de pedido negativos e alterações indevidas de estoque (e.g., stock = stock - quantity com quantity negativo). Isso contraria RN-04 (intervalo permitido) e pode impactar a integridade de dados (RNF-01/ RNF-05 em cenário prático) e, por consequência, processos financeiros e logs.",
+    "key_findings": [
+      "Validação de quantidade viola RN-04 ao remover o mínimo de 1"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 13247,
+    "output_tokens": 8758,
+    "cache_read_tokens": 12800,
+    "cost_usd": 0.00423,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 43.52
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13247,
+      "output_tokens": 8758,
+      "cache_read_tokens": 12800,
+      "latency_s": 43.52,
+      "cost_usd": 0.00422955,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 43.52,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,124 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adiciona endpoint GET /products/{id} e teste correspondente. Revisei lógica, condições de contorno, integridade de dados/valores financeiros, tratamento de erros e cobertura de testes do diff: não identifiquei problemas novos ou expostos por este PR dentro do escopo definido.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhum problema de segurança relevante detectado neste diff. O novo endpoint /products/{product_id} usa consulta SQL parametrizada, não introduz logs com segredos, e não altera autenticação/autorizações existentes.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona um endpoint público GET /products/{product_id} que não consta na especificação (spec.md). Não há outras violações de RN/RNF detectadas neste diff.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Adição de endpoint GET /products/{product_id} fora da spec.md",
+          "evidence": "@app.get(\"/products/{product_id}\")\ndef get_product(product_id: int):\n    row = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    return dict(row)",
+          "rule": "spec.md Endpoints (GET /products/{id} não listado) — REVIEW.md: \"Divergência de regra de negócio do docs/spec.md sem impacto de segurança\" (severidade média)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR adiciona um endpoint público GET /products/{product_id} que não consta da spec (spec.md). Segundo REVIEW.md, divergência da spec sem impacto de segurança deve ser tratada como severidade média. Não foram encontrados problemas de segurança, SQL parametrizado e testes cobrindo o comportamento, portanto risco médio focado em conformidade com a especificação.",
+    "key_findings": [
+      "Endpoint GET /products/{product_id} adicionado fora da spec — app/main.py: trecho '@app.get(\"/products/{product_id}\")' que consulta 'SELECT id, name, price_cents, stock FROM products WHERE id = ?' — Severidade: medium (divergência da spec; REVIEW.md: \"Divergência de regra de negócio do docs/spec.md sem impacto de segurança\")."
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 11784,
+    "output_tokens": 3638,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.0103,
+    "llm_latency_sum_s": 56.03
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2592,
+      "output_tokens": 977,
+      "cache_read_tokens": 1536,
+      "latency_s": 15.16,
+      "cost_usd": 0.0026404,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2613,
+      "output_tokens": 576,
+      "cache_read_tokens": 1536,
+      "latency_s": 10.46,
+      "cost_usd": 0.00184365,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4147,
+      "output_tokens": 1131,
+      "cache_read_tokens": 0,
+      "latency_s": 17.21,
+      "cost_usd": 0.00329875,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2432,
+      "output_tokens": 954,
+      "cache_read_tokens": 0,
+      "latency_s": 13.2,
+      "cost_usd": 0.002516,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.54,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

@@ -1,0 +1,80 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Mudança na checagem de estoque afrouxa a validação permitindo potencialmente estoque negativo e violando regras de integridade financeira/spec (RN-05).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque afrouxada permite pedido além do estoque (possível estoque negativo)",
+          "evidence": "Trecho modificado:\n-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\nTrecho posterior que atualiza o estoque:\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-05; REVIEW.md 1 (integridade financeira / dados)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração muda a condição que rejeita pedidos quando a quantidade requerida excede o estoque de\n`if body.quantity > product['stock']` para `if body.quantity > product['stock'] + 1`, ou seja, permite\nque o cliente compre até (estoque + 1) unidades. Em seguida o código decrementa o estoque sem verificação\nadicional: `UPDATE products SET stock = stock - ? ...`. Isso pode resultar em estoque negativo, violando a\nregra de negócio RN-05 (estoque nunca fica negativo) e as políticas de revisão (REVIEW.md item 1 — integridade\nfinanceira / de dados), que são bloqueantes. O impacto é alto pois pode causar vendas acima do estoque,\nperdas financeiras e inconsistência de dados. Recomendações: restaurar a checagem original (ex.:\n`if body.quantity > product['stock']:` ...) ou, melhor, atomizar a operação com uma atualização condicional no\nbanco (ex.: `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?` e verificar affected_rows) para\neliminar condições de corrida e garantir que o estoque nunca fique negativo.",
+    "key_findings": [
+      "Checagem de estoque afrouxada permite pedido além do estoque (possível estoque negativo)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3210,
+    "output_tokens": 1361,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00352,
+    "llm_latency_sum_s": 27.8
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3210,
+      "output_tokens": 1361,
+      "cache_read_tokens": 0,
+      "latency_s": 27.8,
+      "cost_usd": 0.0035245,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 27.81,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review"
+  },
+  "rep": 1
+}

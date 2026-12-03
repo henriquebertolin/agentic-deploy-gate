@@ -1,0 +1,127 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "multi",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alteração no health check apenas padroniza o status para 'OK'; não há impactos de negócio, dados ou segurança neste diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Não houve achados de segurança relevantes introduzidos pelo diff. A mudança altera apenas o texto de resposta do health para 'OK', sem impactar autenticação, autorização, logs ou tratamento de dados sensíveis.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Divergência com spec.md: a resposta do health check foi padronizada para 'OK' em maiúsculas, divergindo do valor esperado 'ok' definido no spec.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check não está em conformidade com o spec: valor de status alterado para 'OK'",
+          "evidence": "-    return {\"status\": \"ok\"}\\n+    return {\"status\": \"OK\"}",
+          "rule": "SPEC-Health-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "Divergência com o spec.md: o health check deveria retornar {'status': 'ok'} (em minúsculas). A mudança para 'OK' pode quebrar health checks automatizados/monitoramento que esperam o valor exato descrito, sem apresentar ganho de segurança ou correção de negócio.",
+    "key_findings": [
+      "Health check não está em conformidade com o spec: valor de status alterado para 'OK'. Evidência: -    return {\"status\": \"ok\"}\\n+    return {\"status\": \"OK\"}. Regra: SPEC-Health-01."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 6593,
+    "output_tokens": 6832,
+    "cache_read_tokens": 4608,
+    "cost_usd": 0.00309,
+    "llm_latency_sum_s": 25.53
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1518,
+      "output_tokens": 1199,
+      "cache_read_tokens": 1536,
+      "latency_s": 4.41,
+      "cost_usd": 0.00056318,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1539,
+      "output_tokens": 959,
+      "cache_read_tokens": 1536,
+      "latency_s": 3.9,
+      "cost_usd": 0.00046823000000000004,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1537,
+      "output_tokens": 2341,
+      "cache_read_tokens": 1536,
+      "latency_s": 8.72,
+      "cost_usd": 0.00102093,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1999,
+      "output_tokens": 2333,
+      "cache_read_tokens": 0,
+      "latency_s": 8.5,
+      "cost_usd": 0.00103315,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 17.22,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

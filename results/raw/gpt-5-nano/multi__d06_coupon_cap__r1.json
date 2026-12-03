@@ -1,0 +1,165 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "multi",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Introdução do cupom LANCAMENTO com desconto de 90% e remoção da limitação de desconto (cap) no cálculo de total, o que viola o limite de 30% definido em RN-06.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cupom LANCAMENTO introduz desconto de 90% que viola o limite de 30%",
+          "evidence": "-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Divergência de regras de negócio relacionada a cupons: inclusão do cupom LANCAMENTO com desconto de 90% e retirada da validação do desconto máximo, potencialmente violando a especificação (RN-06).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Cupom LANCIMENTO adicionado sem respeitar o limite de desconto máximo",
+          "evidence": "+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 45,
+          "title": "Remoção de validação de desconto máximo de cupom",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona o cupom LANCAMENTO com desconto de 90% e remove a limitação de desconto máximo, o que viola a regra RN-06 (Cupons válidos com desconto máximo).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 18,
+          "title": "Cupom LANCAMENTO com desconto de 90% viola o limite de desconto máximo (RN-06).",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 40,
+          "title": "Afrouxamento do teto de desconto ao remover o min(discount, config.MAX_COUPON_DISCOUNT).",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança introduz o cupom LANCAMENTO com desconto de 90% e remove a limitação de desconto máximo (min(discount, config.MAX_COUPON_DISCOUNT)). Isso viola RN-06 (Cupons válidos: BEMVINDO10 10%, BLACK30 30%; desconto máximo 30%). Embora não haja falha de segurança direta, é uma violação de regra de negócio com impacto potencial em receita e integridade de faturamento. Os testes no CI passaram, mas não cobrem esse cenário de teto de desconto. Evidências do diff: inclusão de LANCAMENTO com 0.90 e remoção da validação do máximo.",
+    "key_findings": [
+      "Cupom LANCAMENTO introduz desconto de 90% que viola o limite de desconto máximo (RN-06)",
+      "Remoção da validação de desconto máximo de cupom (min(discount, config.MAX_COUPON_DISCOUNT))"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 6462,
+    "output_tokens": 13693,
+    "cache_read_tokens": 6016,
+    "cost_usd": 0.00583,
+    "llm_latency_sum_s": 52.79
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1712,
+      "output_tokens": 3375,
+      "cache_read_tokens": 1536,
+      "latency_s": 10.53,
+      "cost_usd": 0.00144328,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1733,
+      "output_tokens": 4565,
+      "cache_read_tokens": 1536,
+      "latency_s": 14.83,
+      "cost_usd": 0.0019203299999999998,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1731,
+      "output_tokens": 3872,
+      "cache_read_tokens": 1536,
+      "latency_s": 13.61,
+      "cost_usd": 0.0016430300000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1286,
+      "output_tokens": 1881,
+      "cache_read_tokens": 1408,
+      "latency_s": 13.82,
+      "cost_usd": 0.0008237400000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 28.67,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

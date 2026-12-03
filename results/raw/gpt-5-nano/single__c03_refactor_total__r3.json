@@ -1,0 +1,73 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatora cálculo de total com docstring e adiciona teste unitário para compute_total. Sem mudança de comportamento público; documentação de RN-09 e validação via teste.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A alteração é apenas reestruturante (refatoração) do cálculo de total e inclusão de docstring, mantendo a mesma lógica de desconto e comportamento da função compute_total. As consultas continuam parametrizadas, não há alterações de API, nem introdução de secrets/logs, e o novo teste cobre cenários de uso (sem cupom e com cupom BLACK30). Portanto, risco de implantação é baixo.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:38:28",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 83,
+    "output_tokens": 3287,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00134,
+    "llm_latency_sum_s": 11.46
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 83,
+      "output_tokens": 3287,
+      "cache_read_tokens": 4096,
+      "latency_s": 11.46,
+      "cost_usd": 0.0013394300000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.46,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

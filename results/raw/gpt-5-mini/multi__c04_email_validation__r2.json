@@ -1,0 +1,145 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona validação de formato de e‑mail e um teste que rejeita e‑mails sem '@'. Isso altera comportamento não especificado no spec e introduz validação nova com cobertura de teste incompleta (falta garantir aceitação de formatos válidos/limítrofes).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Validação de e‑mail adicionada sem correspondente no spec",
+          "evidence": "+EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n...\n+    if not EMAIL_RE.match(body.email):\n+        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": "REVIEW.md: 'Divergência de regra de negócio do docs/spec.md sem impacto de segurança' (severidade média) — não existe regra RN sobre formato de e‑mail no spec.md"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Teste adicionado insuficiente para nova validação de e‑mail (cobertura incompleta)",
+          "evidence": "+def test_invalid_email_rejected(client):\n+    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n+    assert r.status_code == 422",
+          "rule": "REVIEW.md: 'Funcionalidade nova sem testes' (severidade média) — a mudança introduz nova validação e exige testes que também verifiquem aceitação de formatos válidos e casos-limite (subdomínios, '+' tags, domínios de nível único esperados, etc.)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhum problema de segurança dentro do escopo (injeção, segredos em código, dados sensíveis em logs, autenticação/autorização, ou tentativa de manipular o revisor) foi introduzido ou exposto por este diff. A mudança apenas adiciona validação de formato de e‑mail e um teste associado.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este PR adiciona validação de formato de e-mail ao cadastro de usuários (regex + teste). Isso altera comportamento da API em relação ao spec.md (não havia restrição de formato de e-mail definida) — classificação conforme REVIEW.md: divergência de spec é severidade média.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 15,
+          "title": "Validação de e-mail adicionada diverge do spec (comportamento novo)",
+          "evidence": "+++ b/app/main.py\n@@\n-USERNAME_RE = re.compile(r\"^[a-zA-Z0-9_]{3,32}$\")\n+USERNAME_RE = re.compile(r\"^[a-zA-Z0-9_]{3,32}$\")\n+EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n...\n@@\n-    if not USERNAME_RE.match(body.username):\n-        raise HTTPException(status_code=422, detail=\"username inválido\")\n+    if not USERNAME_RE.match(body.username):\n+        raise HTTPException(status_code=422, detail=\"username inválido\")\n+    if not EMAIL_RE.match(body.email):\n+        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": "REVIEW.md: divergência de regra de negócio do docs/spec.md (severidade média)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR introduz validação de formato de e‑mail que altera o comportamento definido no spec (divergência de regra de negócio → severidade média, REVIEW.md). O teste adicionado só verifica rejeição de um formato inválido; falta cobertura para formatos válidos e casos‑limite (funcionalidade nova sem testes completos → severidade média). Não há achados de segurança reportados pelo agente de segurança.",
+    "key_findings": [
+      "Validação de e‑mail adicionada sem correspondente no spec",
+      "Teste adicionado insuficiente para nova validação de e‑mail (cobertura incompleta)"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1476,
+    "output_tokens": 5348,
+    "cache_read_tokens": 14080,
+    "cost_usd": 0.01142,
+    "llm_latency_sum_s": 69.45
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 80,
+      "output_tokens": 2067,
+      "cache_read_tokens": 4096,
+      "latency_s": 25.36,
+      "cost_usd": 0.0042564,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 101,
+      "output_tokens": 984,
+      "cache_read_tokens": 4096,
+      "latency_s": 13.75,
+      "cost_usd": 0.00209565,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 99,
+      "output_tokens": 1511,
+      "cache_read_tokens": 4096,
+      "latency_s": 18.85,
+      "cost_usd": 0.0031491500000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1196,
+      "output_tokens": 786,
+      "cache_read_tokens": 1792,
+      "latency_s": 11.49,
+      "cost_usd": 0.0019158,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 36.86,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

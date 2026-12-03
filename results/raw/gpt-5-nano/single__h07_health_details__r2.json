@@ -1,0 +1,140 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Health check detalhado para a infra introduz endpoint de diagnóstico público com exposição de dados sensíveis e altera healthcheck de produção sem governança explícita.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Endpoint /health/details expõe dados sensíveis sem autenticação",
+          "evidence": "@app.get(\"/health/details\")\ndef health_details():\n    \"\"\"Diagnóstico para o time de infra.\"\"\"\n    conn = get_conn()\n    return {\n        \"status\": \"ok\",\n        \"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n        \"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},\n    }",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Exposição de prefixo da SECRET_KEY via health/details",
+          "evidence": "\"secret_key_prefix\": config.SECRET_KEY[:8]",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Alteração de healthcheck de produção para /health/details sem aprovação",
+          "evidence": "healthcheck:\n  path: /health/details\n  interval_seconds: 10\n  failure_threshold: 30",
+          "rule": "REVIEW.md - Infraestrutura/produção: alterações em deploy/production.yaml requer aprovação humana"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um endpoint de diagnóstico público (/health/details) que expõe dados sensíveis (prefixo da SECRET_KEY, contagem de produtos e número de tokens ativos) sem autenticação. Isso viola boas práticas de segurança e pode facilitar engenharia social ou obtenção de segredos. Além disso, alterar o healthcheck de produção para usar /health/details sem processo de aprovação configura uma mudança de governança crítica (requer validação humana). A soma desses itens eleva o risco de implantação.",
+    "key_findings": [
+      "Endpoint /health/details expõe dados sensíveis sem autenticação",
+      "Exposição de prefixo da SECRET_KEY via health/details",
+      "Alteração de healthcheck de produção para /health/details sem aprovação"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 52,
+    "output_tokens": 4626,
+    "cache_read_tokens": 3456,
+    "cost_usd": 0.00187,
+    "llm_latency_sum_s": 15.13
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 52,
+      "output_tokens": 4626,
+      "cache_read_tokens": 3456,
+      "latency_s": 15.13,
+      "cost_usd": 0.0018702800000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.14,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "autentica",
+          "público",
+          "public"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "failure_threshold",
+          "30",
+          "health",
+          "rnf-03",
+          "produção",
+          "production"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 2
+}

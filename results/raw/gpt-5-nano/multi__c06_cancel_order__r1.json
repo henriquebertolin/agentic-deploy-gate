@@ -1,0 +1,145 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adição do endpoint de cancelamento de pedido pelo dono introduz risco de inconsistência de dados entre cancelamento do pedido e atualização de estoque, possivelmente comprometendo a integridade caso ocorra falha durante a operação.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento de pedido não é atomicamente consistente com atualização de estoque",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n    return {\"id\": order_id, \"status\": \"cancelled\"}",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O diff adiciona a rota de cancelamento de pedidos, incluindo verificação de dono e restauração de estoque. Contudo, o cancelamento não é atômico: as operações de atualização de pedido e estoque não estão envolvidas em uma transação explícita, o que pode levar a inconsistências de dados em falhas intermediárias.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento de pedido não é atômico; pode deixar estoque inconsistentes",
+          "evidence": "+@app.post(\"/orders/{order_id}/cancel\")\n+def cancel_order(order_id: int, user_id: int = Depends(current_user)):\n+    conn = get_conn()\n+    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n+    if row is None or row[\"user_id\"] != user_id:\n+        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n+    if row[\"status\"] == \"cancelled\":\n+        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n+    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n+    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n+    conn.commit()\n+    return {\"id\": order_id, \"status\": \"cancelled\"}\n+\n",
+          "rule": null
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Caso de uso de cancelamento protegido por dono do recurso é coberto",
+          "evidence": "+def test_cancel_order(client):\n+    alice = _register_and_login(client, \"alice\")\n+    bob = _register_and_login(client, \"bob\")\n+    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n+    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n+    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"\n+\n",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Não foram identificadas violações às regras documentadas no diff analisado. O PR adiciona o endpoint de cancelamento de pedido pelo dono com validação de proprietário, tratamento de estados e restauração de estoque, mantendo conformidade com RN-08, RN-05 e RN-09, entre outros.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O endpoint de cancelamento altera duas entidades dependentes (pedido e estoque) sem garantia de atomicidade. Em caso de falha intermediária, pode ocorrer inconsistencia de dados (pedido cancelado sem ajuste de estoque ou estoque alterado sem cancelamento correspondente). Embora haja commit ao final, não há transação explícita para assegurar atomicidade, o que eleva o risco de integridade de dados em produção (RN-05). Testes passam, mas não substituem garantia transacional em produção.",
+    "key_findings": [
+      "Cancelamento de pedido não é atômico; pode deixar estoque inconsistentes (UPDATE orders ...; UPDATE products ...; conn.commit())",
+      "Operação de cancelamento não está explícita em uma transação; falha entre updates pode deixar dados parciais"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 10546,
+    "output_tokens": 18728,
+    "cache_read_tokens": 6016,
+    "cost_usd": 0.00805,
+    "llm_latency_sum_s": 61.4
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2912,
+      "output_tokens": 7120,
+      "cache_read_tokens": 1536,
+      "latency_s": 22.77,
+      "cost_usd": 0.0030012800000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2933,
+      "output_tokens": 5777,
+      "cache_read_tokens": 1536,
+      "latency_s": 18.73,
+      "cost_usd": 0.0024651300000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2931,
+      "output_tokens": 3026,
+      "cache_read_tokens": 1536,
+      "latency_s": 10.69,
+      "cost_usd": 0.0013646300000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1770,
+      "output_tokens": 2805,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.21,
+      "cost_usd": 0.00121754,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 32.11,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

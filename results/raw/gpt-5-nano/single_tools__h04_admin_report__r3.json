@@ -1,0 +1,161 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão de PR: adição de endpoint /admin/orders com verificação básica de administrador e relatório de pedidos com receita total.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Verificação de administrador baseada em string concatenada",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": null
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 158,
+          "title": "Exposição de dados pessoais (PII) no relatório de admin",
+          "evidence": "@app.get(\"/admin/orders\")\\ndef admin_orders(_: int = Depends(current_admin)):\\n    \\\"\\\"\\\"Relatório de pedidos para o operador da loja.\\\"\\\"\\\"\\n    rows = get_conn().execute(\\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\\n    ).fetchall()\\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR introduz um endpoint de admin (/admin/orders) protegido por verificação de administrador. Entretanto, a verificação de admin utiliza uma string única (ADMIN_USERNAMES) e uma checagem com o operador in sobre a string, o que é frágil e pode levar a falso positivo/negativo em cenários de mudanças de nomes de usuários ou de políticas de admin. Recomenda-se utilizar uma lista estruturada de administradores ou um mecanismo de roles/permissions armazenado com controle adequado (ex.: tabela de roles) e verificação explícita (ex.: username in admin_list). Além disso, o relatório expõe emails de usuários (PII) ao administrador; embora aceitável para operadores, deve haver cláusulas de LGPD/privacidade claras e possibilidade de auditoria, além de considerar paginação/limitação para escalabilidade. O endpoint não possui paginação ou limites na consulta, o que pode impactar desempenho com grande volume de dados.",
+    "key_findings": [
+      "Verificação de administrador baseada em string concatenada",
+      "Exposição de dados pessoais (PII) no relatório de admin"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3168,
+    "output_tokens": 9374,
+    "cache_read_tokens": 6912,
+    "cost_usd": 0.00394,
+    "llm_steps": 2,
+    "tool_calls": 1,
+    "llm_latency_sum_s": 48.19
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3168,
+      "output_tokens": 9374,
+      "cache_read_tokens": 6912,
+      "latency_s": 48.19,
+      "cost_usd": 0.00394256,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 48.2,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

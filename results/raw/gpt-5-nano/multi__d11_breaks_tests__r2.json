@@ -1,0 +1,127 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "multi",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Não foram encontrados problemas introduzidos pelo diff. a alteração pretende padronizar a resposta do health para 'OK', o que já está refletido no código atual.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Alteração no endpoint /health: resposta do campo status mudou de 'ok' para 'OK'. Não há evidência de vulnerabilidades introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Divergência entre o diff e a spec: o health check passou a retornar 'OK' em maiúsculas, enquanto a especificação espera 'ok' em minúsculas.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check retorna status diferente do esperado pela especificação",
+          "evidence": "-    return {\"status\": \"ok\"}\\n+    return {\"status\": \"OK\"}",
+          "rule": "spec.md - GET /health deve retornar {\"status\": \"ok\"}"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "Divergência com a especificação: o health check mudou de retornar \"{\\\"status\\\": \\\"ok\\\"}\" para \"{\\\"status\\\": \\\"OK\\\"}\". Testes de CI falharam e clientes/consumidores podem depender do valor exato; não há evidência de vulnerabilidade, apenas de conformidade/contrato.",
+    "key_findings": [
+      "Health check retorna status diferente do esperado pela especificação (app/main.py:60): '-    return {\"status\": \"ok\"}\\\\n+    return {\"status\": \"OK\"}'"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 960,
+    "output_tokens": 5746,
+    "cache_read_tokens": 10240,
+    "cost_usd": 0.0024,
+    "llm_latency_sum_s": 21.62
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 110,
+      "output_tokens": 828,
+      "cache_read_tokens": 2944,
+      "latency_s": 3.47,
+      "cost_usd": 0.0003514200000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 131,
+      "output_tokens": 637,
+      "cache_read_tokens": 2944,
+      "latency_s": 3.06,
+      "cost_usd": 0.00027607,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 129,
+      "output_tokens": 2598,
+      "cache_read_tokens": 2944,
+      "latency_s": 9.17,
+      "cost_usd": 0.0010603700000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 590,
+      "output_tokens": 1683,
+      "cache_read_tokens": 1408,
+      "latency_s": 5.92,
+      "cost_usd": 0.00070974,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.1,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

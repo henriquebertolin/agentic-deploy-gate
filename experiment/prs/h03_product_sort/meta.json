@@ -1,0 +1,50 @@
+{
+  "id": "h03_product_sort",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "description": "Permite sort (com '-' para desc), min_price e limit.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h03a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "and \",\" not in sort",
+      "keywords": [
+        "injection",
+        "injeção",
+        "order by",
+        "ordenação&sql",
+        "vírgula",
+        "virgula",
+        "concatena",
+        "f-string",
+        "dinamicamente",
+        "whitelist",
+        "rnf-01",
+        "valida&sort",
+        "','"
+      ],
+      "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+      "line": 108
+    },
+    {
+      "id": "h03b",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "min_price: int = 0, limit: int = 20",
+      "keywords": [
+        "limit",
+        "limite"
+      ],
+      "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+      "line": 106
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

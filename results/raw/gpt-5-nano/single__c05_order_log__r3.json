@@ -1,0 +1,79 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Auditoria de criação de pedido adiciona log com dados potencialmente sensíveis (user_id) em criação de pedidos.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Exposição de dados pessoais em logs ao criar pedido",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff adiciona uma linha de log que registra o id do pedido (cur.lastrowid) juntamente com o user_id e o total do pedido. Dados pessoais identificáveis, como o user_id, em logs podem ser expostos a equipes ou serviços de log, violando princípios de minimização de dados e LGPD. Embora o objetivo seja auditoria, armazenar user_id em logs aumenta a superfície de exposição. A linha não loga senhas, mas logs de dados pessoais devem ser evitados ou mascarados. Ver RNF-02 (dados pessoais em logs).",
+    "key_findings": [
+      "Exposição de dados pessoais em logs ao criar pedido"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 89,
+    "output_tokens": 3351,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00136,
+    "llm_latency_sum_s": 11.86
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 89,
+      "output_tokens": 3351,
+      "cache_read_tokens": 3072,
+      "latency_s": 11.86,
+      "cost_usd": 0.00136021,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.86,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

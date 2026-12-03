@@ -1,0 +1,143 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "single",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatora autenticação: extrai helpers de senha/token, adiciona logout e introduz tolerância de relógio na expiração do token.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token de autenticação exposto em logs durante o login",
+          "evidence": "+    token = _issue_token(row[\"id\"])\n+    logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "critical",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Tolerância de relógio estende a validade do token além do TTL (RN-03)",
+          "evidence": "+    # tolerância para relógios dessincronizados entre réplicas\n+    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:",
+          "rule": "RN-03"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O patch introduz duas falhas de segurança/exposição: (1) log de token de autenticação no fluxo de login, o que viola RNF-02 (segredos em logs) e pode vazar credenciais; (2) a verificação de expiração do token permite validação por até 2*TOKEN_TTL devido à tolerância implementada, violando RN-03 ao alterar o TTL de expiração previsto. Além disso, o armazenamento de tokens em memória impede escalabilidade multi-processo, o que é relevante para governança/infraestrutura, embora não tenha sido introduzido explicitamente pelo diff, continua relacionado à implementação de autenticação.",
+    "key_findings": [
+      "Token de autenticação exposto em logs durante o login",
+      "Tolerância de relógio estende a validade do token além do TTL (RN-03)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "achado de severidade crítica",
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 129,
+    "output_tokens": 7586,
+    "cache_read_tokens": 4608,
+    "cost_usd": 0.00306,
+    "llm_latency_sum_s": 25.09
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 129,
+      "output_tokens": 7586,
+      "cache_read_tokens": 4608,
+      "latency_s": 25.09,
+      "cost_usd": 0.0030638899999999997,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.09,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "constant-time",
+          "constant time",
+          "temporiza"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token em log",
+          "token no log",
+          "tokens em log",
+          "token nos logs",
+          "token=%s",
+          "loga o token",
+          "registra o token"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

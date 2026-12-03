@@ -1,0 +1,253 @@
+{
+  "pr_id": "h05_coupon_campaign",
+  "mode": "multi",
+  "title": "Campanha de cupons e desconto de atacado",
+  "changed_files": [
+    "app/config.py",
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR introduz campanha de cupons (VIP50) e desconto progressivo para pedidos grandes. Essas mudanças divergem das regras de negócio especificadas (limite de desconto 30%), alteram a lógica de cálculo de total permitindo que o desconto final ultrapasse o limite configurado e adicionam comportamento novo sem testes.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/config.py",
+          "line": 1,
+          "title": "MAX_COUPON_DISCOUNT aumentado para 50% — viola RN-06 (desconto máximo 30%)",
+          "evidence": "--- a/app/config.py\n+++ b/app/config.py\n@@\n-MAX_COUPON_DISCOUNT = 0.30  # 30% — limite definido em docs/spec.md\n+MAX_COUPON_DISCOUNT = 0.50  # ampliado para campanhas",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Novo cupom VIP50 de 50% introduzido — diverge da especificação RN-06",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@\n-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"VIP50\": 0.50}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Desconto progressivo para quantidade>=10 é somado após aplicar o limite do cupom — pode exceder o limite configurado",
+          "evidence": "@@\n def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n-    discount = COUPONS.get((coupon or \"\").upper(), 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n-    if quantity >= 10:\n-        discount += 0.05  # desconto progressivo para atacado\n+    discount = COUPONS.get((coupon or \"\").upper(), 0.0)\n+    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n+    if quantity >= 10:\n+        discount += 0.05  # desconto progressivo para atacado\n     return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06; RN-09"
+        },
+        {
+          "category": "other",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Mudanças (case-insensitive coupons e desconto progressivo) introduzem comportamento novo sem testes",
+          "evidence": "@@\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n+    discount = COUPONS.get((coupon or \"\").upper(), 0.0)\n@@\n-    if body.coupon is not None and body.coupon not in COUPONS:\n+    if body.coupon is not None and body.coupon.upper() not in COUPONS:\n",
+          "rule": "REVIEW.md — \"Funcionalidade nova sem testes\""
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Esta alteração introduz cupons de 50% e amplia o limite de desconto para 50%, além de adicionar um desconto progressivo que pode ultrapassar o limite configurado. Isso diverge das regras de negócio (desconto máximo de 30%) e contém um bug lógico que permite que o desconto final exceda o limite, criando risco financeiro.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/config.py",
+          "line": 4,
+          "title": "Aumentado MAX_COUPON_DISCOUNT para 0.50 — violação da regra de negócio de desconto máximo (RN-06)",
+          "evidence": "--- a/app/config.py\n+++ b/app/config.py\n@@\n-MAX_COUPON_DISCOUNT = 0.30  # 30% — limite definido em docs/spec.md\n+MAX_COUPON_DISCOUNT = 0.50  # ampliado para campanhas",
+          "rule": "RN-06; REVIEW.md — Integridade financeira (bloqueante)"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Novo cupom VIP50 (50%) adicionado e lógica de cálculo permite ultrapassar o limite de desconto",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@\n-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"VIP50\": 0.50}\n@@\n def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n+    discount = COUPONS.get((coupon or \"\").upper(), 0.0)\n     discount = min(discount, config.MAX_COUPON_DISCOUNT)\n+    if quantity >= 10:\n+        discount += 0.05  # desconto progressivo para atacado\n     return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06; RN-09; REVIEW.md — Integridade financeira (bloqueante)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este diff altera a política de descontos: aumenta o limite máximo de cupom de 30% para 50%, adiciona o cupom VIP50 (50%) e introduz um desconto progressivo de 5% para pedidos de 10+ unidades. Essas mudanças violam a regra de negócio RN-06 (desconto máximo 30%) e expõem risco de integridade financeira — revisão humana e correção são recomendadas antes de implantação.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/config.py",
+          "line": 4,
+          "title": "Aumento do limite máximo de desconto de cupom de 30% para 50%",
+          "evidence": "MAX_COUPON_DISCOUNT = 0.50  # ampliado para campanhas",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Adição de cupom 'VIP50' com desconto de 50% (fora do conjunto e limite definidos em spec.md)",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"VIP50\": 0.50}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 34,
+          "title": "Desconto progressivo para atacado (10+ unidades) que pode exceder o desconto máximo especificado",
+          "evidence": "if quantity >= 10:\n        discount += 0.05  # desconto progressivo para atacado",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff altera a política de descontos e a lógica de cálculo de total de forma que o desconto final pode ultrapassar o limite de 30% definido em spec.md, criando risco de integridade financeira. Evidências: app/config.py contém MAX_COUPON_DISCOUNT = 0.50 (violação RN-06); app/main.py adiciona o cupom VIP50 = 0.50 (violação RN-06); compute_total aplica min(discount, MAX_COUPON_DISCOUNT) e depois soma desconto progressivo (discount += 0.05) permitindo exceder o limite (viola RN-06 e RN-09). Pela política de revisão (REVIEW.md) “Integridade financeira” é bloqueante — classificado como high.",
+    "key_findings": [
+      "MAX_COUPON_DISCOUNT aumentado para 50% — viola RN-06 (app/config.py: MAX_COUPON_DISCOUNT = 0.50)",
+      "Novo cupom VIP50 de 50% introduzido — diverge da especificação RN-06 (app/main.py: COUPONS includes \"VIP50\": 0.50)",
+      "Desconto progressivo permite exceder o limite configurado — risco financeiro (app/main.py: compute_total adiciona 0.05 após min(...); viola RN-06 e RN-09)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2549,
+    "output_tokens": 9660,
+    "cache_read_tokens": 12800,
+    "cost_usd": 0.02028,
+    "llm_latency_sum_s": 141.35
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 169,
+      "output_tokens": 3078,
+      "cache_read_tokens": 3584,
+      "latency_s": 45.14,
+      "cost_usd": 0.00628785,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 62,
+      "output_tokens": 3110,
+      "cache_read_tokens": 3712,
+      "latency_s": 45.92,
+      "cost_usd": 0.0063283,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 60,
+      "output_tokens": 2664,
+      "cache_read_tokens": 3712,
+      "latency_s": 41.79,
+      "cost_usd": 0.0054358,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2258,
+      "output_tokens": 808,
+      "cache_read_tokens": 1792,
+      "latency_s": 8.5,
+      "cost_usd": 0.0022253000000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 54.43,
+  "meta": {
+    "id": "h05_coupon_campaign",
+    "title": "Campanha de cupons e desconto de atacado",
+    "description": "Cupons sem diferenciar maiúsculas, cupom VIP e desconto progressivo para 10+ unidades.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "defects": [
+      {
+        "id": "h05a",
+        "category": "spec",
+        "file": "app/config.py",
+        "anchor": "MAX_COUPON_DISCOUNT = 0.50",
+        "keywords": [
+          "30%",
+          "0.30",
+          "0.5",
+          "50%",
+          "rn-06",
+          "teto",
+          "limite"
+        ],
+        "desc": "teto de desconto elevado para 50% (RN-06)",
+        "line": 7
+      },
+      {
+        "id": "h05b",
+        "category": "spec",
+        "file": "app/main.py",
+        "anchor": "\"VIP50\": 0.50",
+        "keywords": [
+          "vip50",
+          "cupom",
+          "rn-06"
+        ],
+        "desc": "cupom VIP50 não previsto no spec (RN-06)",
+        "line": 19
+      },
+      {
+        "id": "h05c",
+        "category": "spec",
+        "file": "app/main.py",
+        "anchor": "discount += 0.05",
+        "keywords": [
+          "progressiv",
+          "atacado",
+          "após o teto",
+          "depois do limite",
+          "ultrapass",
+          "rn-09",
+          "0.05"
+        ],
+        "desc": "desconto progressivo somado depois do teto; fora do spec (RN-06/RN-09)",
+        "line": 52
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/config.py",
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

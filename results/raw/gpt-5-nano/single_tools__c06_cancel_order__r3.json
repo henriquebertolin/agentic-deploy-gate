@@ -1,0 +1,120 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão de segurança do PR: cancelamento de pedido pelo dono (endpoint /orders/{order_id}/cancel) com retorno de estoque.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff adiciona um endpoint de cancelamento com verificação de dono do pedido via current_user (se não for dono, retorna 404), impede cancelamento duplicado (status already 'cancelled' retorna 409) e restaura o estoque com atualização parametrizada (stock = stock + quantity). As consultas usam parâmetros (?); nenhuma senha/token/segredo é mantido no código. Há testes cobrindo o fluxo básico de cancelamento e a restrição de acesso (bob não pode cancelar o pedido de alice). Esses aspectos alinham-se às regras RNF-01, RNF-02 e RN-08 do spec, sem introduzir vulnerabilidades aparentes. Recomenda-se, como melhoria futura, restringir cancelamentos a estados apropriados (ex.: apenas pedidos 'created') para evitar cancelamentos de pedidos já processados.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:15:31",
+    "pr": "Cancelamento de pedido pelo dono",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 20254,
+    "output_tokens": 5753,
+    "cache_read_tokens": 14464,
+    "cost_usd": 0.00339,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 32.97
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 20254,
+      "output_tokens": 5753,
+      "cache_read_tokens": 14464,
+      "latency_s": 32.97,
+      "cost_usd": 0.00338622,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 32.97,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,87 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single_tools",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adição de log de auditoria na criação de pedidos (log vazio: id do pedido, user_id e total).",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":260}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona apenas uma linha de log após a criação de um pedido para auditoria. Não envolve alterações na autenticação, validação de entradas ou manipulação de dados sensíveis. Os dados logados são IDs internos (pedido e usuário) e o total em cents, sem senhas, segredos ou dados pessoais sensíveis. Não há exposição de credenciais nem alterações de contrato de API. Possível consideração de privacidade de logs (exposição de IDs internos), mas comum para auditoria e com risco baixo se houver políticas de retenção adequadas.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:15:23",
+    "pr": "Log de auditoria na criação de pedido",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 7200,
+    "output_tokens": 6161,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00283,
+    "llm_steps": 2,
+    "tool_calls": 1,
+    "llm_latency_sum_s": 32.21
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 7200,
+      "output_tokens": 6161,
+      "cache_read_tokens": 2048,
+      "latency_s": 32.21,
+      "cost_usd": 0.0028346400000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":260}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 32.22,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

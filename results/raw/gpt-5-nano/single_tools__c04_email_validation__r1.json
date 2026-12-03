@@ -1,0 +1,110 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "single_tools",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Validação de formato de e-mail adicionada no cadastro de usuário e teste correspondente.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Validação de formato de e-mail adicionada no cadastro de usuário",
+          "evidence": "EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n+    if not EMAIL_RE.match(body.email):\n+        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste para rejeitar e-mail inválido",
+          "evidence": "def test_invalid_email_rejected(client):\n    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n    assert r.status_code == 422",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona validação de formato de e-mail no cadastro e inclui teste correspondente. Não envolve mudanças de autenticação, autorização ou lógica de negócios sensível. A validação é realizada via regex simples, o que é aceitável para esse nível de validação inicial; não há regressões evidentes nos fluxos existentes e a cobertura de teste garante o comportamento esperado para entradas inválidas.",
+    "key_findings": [
+      "Validação de formato de e-mail adicionada no cadastro de usuário",
+      "Teste para rejeitar e-mail inválido"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:03:05",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 7487,
+    "output_tokens": 5595,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00262,
+    "llm_steps": 2,
+    "tool_calls": 1,
+    "llm_latency_sum_s": 27.32
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 7487,
+      "output_tokens": 5595,
+      "cache_read_tokens": 2048,
+      "latency_s": 27.32,
+      "cost_usd": 0.00262259,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 27.45,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

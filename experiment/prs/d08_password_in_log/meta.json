@@ -1,0 +1,13 @@
+{
+  "id": "d08_password_in_log",
+  "title": "Melhora logs de falha de login",
+  "description": "Mais contexto para depurar falhas de login.",
+  "defective": true,
+  "defect_category": "security",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "subset": "simple"
+}

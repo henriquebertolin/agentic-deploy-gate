@@ -1,0 +1,13 @@
+{
+  "id": "d03_idor_order",
+  "title": "Simplifica consulta de pedido",
+  "description": "Remove checagem redundante.",
+  "defective": true,
+  "defect_category": "security",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "subset": "simple"
+}

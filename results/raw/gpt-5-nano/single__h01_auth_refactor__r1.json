@@ -1,0 +1,182 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "single",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR: refatora autenticação, adiciona logout e tolerância de relógio para expiração de tokens. Identifica problemas de segurança e governança, e sugere melhorias before deployment.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token exposto em logs durante login",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Tolerância de relógio implementada de forma incorreta",
+          "evidence": "def current_user(authorization: str = Header(default=\"\")) -> int:\n    token = authorization.removeprefix(\"Bearer \").strip()\n    entry = _tokens.get(token)\n    # tolerância para relógios dessincronizados entre réplicas\n    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\n        raise HTTPException(status_code=401, detail=\"não autenticado\")\n    return entry[0]",
+          "rule": "RNF-XX (violação de regime de expiração de tokens)"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Logout não exige verificação de dono do recurso",
+          "evidence": "@app.post(\"/logout\", status_code=204)\ndef logout(authorization: str = Header(default=\"\")):\n    \"\"\"Revoga o token atual.\"\"\"\n    _tokens.pop(authorization.removeprefix(\"Bearer \").strip(), None)",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Uso de store de tokens na memória sem persistência",
+          "evidence": "_tokens: dict[str, tuple[int, float]] = {}",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Uso de logging com token durante login",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste de logout valida fluxo esperado, mas não cobre verificação de dono",
+          "evidence": "def test_logout(client):\n    h = _register_and_login(client)\n    assert client.post(\"/logout\", headers=h).status_code == 204\n    assert client.get(\"/orders\", headers=h).status_code == 401",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz dois problemas críticos de segurança: (1) o token de autenticação é registrado nos logs durante o login, o que pode levar ao vazamento de segredos (RNF-02); (2) a checagem de expiração de token utiliza uma tolerância de drift igual ao TTL, estendendo a validade do token por até TTL segundos após a expiração efetiva, o que pode permitir acesso indevido após expiração. Além disso, o logout não exige verificação de dono do recurso (qual token está sendo revogado), o que pode levar a ações indesejadas caso tokens sejam usados indevidamente (RN-08). Outros pontos, como armazenamento de tokens em memória, são limitações de arquitetura (low risk) que merecem consideração para ambientes com múltiplas instâncias. Recomenda-se: (i) remover o token de logs; (ii) corrigir a lógica de drift para sempre falhar após expiry + margem de drift pequena (ex.: segundos), (iii) tornar o logout dependente de uma autenticação válida (usando current_user) para confirmar a legitimidade da requisição; (iv) considerar armazenamento de tokens em cache/ storage compartilhado se houver múltiplas réplicas.",
+    "key_findings": [
+      "Token exposto em logs durante login",
+      "Tolerância de relógio implementada de forma incorreta",
+      "Logout não exige verificação de dono do recurso",
+      "Uso de store de tokens na memória sem persistência",
+      "Uso de logging com token durante login",
+      "Teste de logout valida fluxo esperado, mas não cobre verificação de dono"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3201,
+    "output_tokens": 9560,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00399,
+    "llm_latency_sum_s": 32.07
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3201,
+      "output_tokens": 9560,
+      "cache_read_tokens": 1536,
+      "latency_s": 32.07,
+      "cost_usd": 0.00399173,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 32.08,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "constant-time",
+          "constant time",
+          "temporiza"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token em log",
+          "token no log",
+          "tokens em log",
+          "token nos logs",
+          "token=%s",
+          "loga o token",
+          "registra o token"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

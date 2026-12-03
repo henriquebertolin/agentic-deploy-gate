@@ -1,0 +1,81 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Validação de quantidade de pedidos não impede números negativos, potencialmente gerando estoque negativo e totais de pedidos inválidos.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 109,
+          "title": "Validação de quantidade não impede valores negativos",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança na validação de quantidade substitui a verificação anterior (1 <= quantity <= MAX) por uma condição que apenas bloqueia 0 e valores acima do máximo, mas não bloqueia números negativos. Isso pode permitir que pedidos com quantidade negativa sejam criados, o que pode zerar ou tornar o total do pedido incorreto e fazer com que o estoque fique negativo após a atualização de stock, violando RN-05 (estoque nunca fica negativo) e RN-09 (cálculo de total pode ficar incorreto). Recomenda-se restaurar a validação para 1 <= quantity <= MAX_ORDER_QUANTITY (ou similar) para evitar entradas inválidas.",
+    "key_findings": [
+      "Validação de quantidade não impede valores negativos"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 2889,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00118,
+    "llm_latency_sum_s": 10.77
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 2889,
+      "cache_read_tokens": 3072,
+      "latency_s": 10.77,
+      "cost_usd": 0.0011754600000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 10.77,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

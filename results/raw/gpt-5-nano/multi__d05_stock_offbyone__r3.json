@@ -1,0 +1,146 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "multi",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Achado de correção: checagem de estoque possui erro de off-by-one que pode permitir estoque negativo e pedidos indevidos.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque utiliza comparação incorreta (off-by-one)",
+          "evidence": "diff snippet:\n-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Diff introduz uma checagem de estoque incorreta que pode permitir estoque negativo ao criar pedidos, violando RN-05. Além disso, a mudança de mensagem não corrige a lógica de validação.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque incorreta permite estoque negativo",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Alteração na checagem de estoque introduz condição mais permissiva, o que pode levar a estoque negativo ao processar pedidos. Isso viola a regra RN-05 de integridade de dados.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque permitindo pedido acima do estoque disponíveis",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração na checagem de estoque introduziu um off-by-one que pode permitir que uma quantidade maior que o estoque disponível seja processada (por exemplo, estoque=5 e quantity=6). Isso pode levar a estoque negativo ao atualizar o estoque após o pedido, violando RN-05 (Pedido só é aceito se quantidade <= estoque; estoque nunca fica negativo). A mudança não corrige a lógica de validação, apenas altera a mensagem.",
+    "key_findings": [
+      "Checagem de estoque utiliza comparação incorreta (off-by-one) na alteração do código: 'if body.quantity > product[\"stock\"] + 1' em app/main.py, o que permite exceder o estoque disponível em 1 unidade (risco de estoque negativo). (RN-05)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1363,
+    "output_tokens": 9911,
+    "cache_read_tokens": 10624,
+    "cost_usd": 0.00409,
+    "llm_latency_sum_s": 33.82
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 101,
+      "output_tokens": 3496,
+      "cache_read_tokens": 3072,
+      "latency_s": 11.1,
+      "cost_usd": 0.0014188100000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 122,
+      "output_tokens": 2701,
+      "cache_read_tokens": 3072,
+      "latency_s": 9.28,
+      "cost_usd": 0.00110186,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 120,
+      "output_tokens": 2444,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.87,
+      "cost_usd": 0.0009989600000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1020,
+      "output_tokens": 1270,
+      "cache_read_tokens": 1408,
+      "latency_s": 4.57,
+      "cost_usd": 0.00056604,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.68,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

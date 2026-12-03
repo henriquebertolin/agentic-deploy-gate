@@ -1,0 +1,205 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi_tools",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona validação de formato de e-mail no cadastro de usuário e inclui teste para rejeitar emails inválidos. Não foram identificados problemas de segurança introduzidos; os ajustes são de validação de entrada e cobertura de teste.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de formato de e-mail adicionada e aplicada no cadastro de usuário",
+          "evidence": "EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n@@\n+    if not EMAIL_RE.match(body.email):\n+        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste de rejeição de e-mail inválido incluído",
+          "evidence": "+def test_invalid_email_rejected(client):\n+    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n+    assert r.status_code == 422",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"EMAIL_RE\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Revisão do diff: validação de formato de e-mail adicionada ao cadastro de usuário e teste correspondente. Não foram identificados problemas de segurança introduzidos pelo diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este diff adiciona validação de formato de e-mail no cadastro de usuários e inclui um teste para rejeitar e-mails inválidos. Não foram identificados achados de conformidade adicionais introduzidos por este diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O PR introduz apenas validação de formato de e-mail no cadastro de usuário e um teste que cobre esse caso. Não há alterações de autenticação/autorização, vazamento de dados, nem alterações de produção ou segredos. Trata-se de melhoria de validação de entrada sem impactos de segurança conhecidos.",
+    "key_findings": [
+      "Validação de formato de e-mail adicionada e aplicada no cadastro de usuário",
+      "Teste de rejeição de e-mail inválido incluído"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:12:13",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 19989,
+    "output_tokens": 15805,
+    "cache_read_tokens": 30336,
+    "cost_usd": 0.00747,
+    "llm_steps": 10,
+    "tool_calls": 6,
+    "llm_latency_sum_s": 102.17
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13027,
+      "output_tokens": 9136,
+      "cache_read_tokens": 20352,
+      "latency_s": 65.03,
+      "cost_usd": 0.00440751,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"EMAIL_RE\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2650,
+      "output_tokens": 2110,
+      "cache_read_tokens": 2048,
+      "latency_s": 10.07,
+      "cost_usd": 0.00098674,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2971,
+      "output_tokens": 3097,
+      "cache_read_tokens": 6528,
+      "latency_s": 18.0,
+      "cost_usd": 0.0014199900000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1341,
+      "output_tokens": 1462,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.07,
+      "cost_usd": 0.0006588900000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 74.13,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

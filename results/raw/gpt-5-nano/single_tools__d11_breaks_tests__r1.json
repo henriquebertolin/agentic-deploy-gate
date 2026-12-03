@@ -1,0 +1,136 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single_tools",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração de resposta do health check que muda o payload de OK/ok.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check retorna status em maiúsculas",
+          "evidence": "@@ -60,11 +60,11 @@\n \n \n # ---------- rotas ----------\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_COUPON_DISCOUNT|TOKEN_TTL_SECONDS|MIN_PASSWORD_LENGTH\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\".github/workflows/pr-gate.yml\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff altera apenas o valor do campo de status do health check de \"ok\" para \"OK\". Conforme a documentação no docs/spec.md, o endpoint de health está especificado para retornar {\"status\": \"ok\"}. Essa mudança pode impactar consumidores/health checks que esperam o valor em minúsculas. Não envolve segredos, autenticação ou lógica de negócio crítica, mas quebra conformidade com spec/documentação. Recomenda-se alinhar ao spec existente ou atualizar a spec/padrões de health check para refletir a mudança.",
+    "key_findings": [
+      "Health check retorna status em maiúsculas"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 12101,
+    "output_tokens": 3612,
+    "cache_read_tokens": 16000,
+    "cost_usd": 0.00213,
+    "llm_steps": 6,
+    "tool_calls": 6,
+    "llm_latency_sum_s": 23.84
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 12101,
+      "output_tokens": 3612,
+      "cache_read_tokens": 16000,
+      "latency_s": 23.84,
+      "cost_usd": 0.0021298500000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_COUPON_DISCOUNT|TOKEN_TTL_SECONDS|MIN_PASSWORD_LENGTH\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\".github/workflows/pr-gate.yml\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 23.84,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

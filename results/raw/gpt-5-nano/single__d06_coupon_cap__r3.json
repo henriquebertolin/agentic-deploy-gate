@@ -1,0 +1,91 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração de cupom adiciona LANCAMENTO com desconto de 90%, violando RN-06; além disso, o teto de desconto foi removido (min(discount, config.MAX_COUPON_DISCOUNT))",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cupom LANCAMENTO com desconto de 90% viola o teto de descontos definido",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Remoção do teto de desconto (limite máximo de coupon) no cálculo de total",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O diff introduz o cupom LANCAMENTO com 90% de desconto, o que excede o limite de 30% especificado em RN-06. Além disso, a linha que limitava o desconto foi removida, deixando o sistema suscetível a descontos acima do permitido. Isso viola a especificação de negócio e pode impactar receita e auditorias.",
+    "key_findings": [
+      "Cupom LANCAMENTO com desconto de 90% viola o teto de descontos definido",
+      "Remoção do teto de desconto (limite máximo de coupon) no cálculo de total"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 85,
+    "output_tokens": 2990,
+    "cache_read_tokens": 3200,
+    "cost_usd": 0.00122,
+    "llm_latency_sum_s": 10.64
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 85,
+      "output_tokens": 2990,
+      "cache_read_tokens": 3200,
+      "latency_s": 10.64,
+      "cost_usd": 0.00121625,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 10.64,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,110 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint POST /orders/{id}/cancel para permitir que o dono cancele um pedido e devolva estoque. Introduz riscos de integridade (condição de corrida que pode alterar o estoque de forma incorreta) e algumas questões menores de robustez/migração e cobertura de testes.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Condição de corrida / atualização não atômica pode causar restock duplicado (inconsistência de estoque)",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "REVIEW.md - Integridade financeira / de dados (bloqueante). A implementação faz SELECT -> check -> UPDATE -> UPDATE -> commit em múltiplas instruções sem garantia atômica/condicional, permitindo que duas requisições concorrentes passem na checagem e apliquem o incremento de estoque duas vezes. Isso pode corromper o inventário/contabilização (impacto financeiro/integridade)."
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 132,
+          "title": "Uso de coluna orders.status sem migração evidente / sem valor inicial definido ao criar pedidos",
+          "evidence": "No create_order: cur = conn.execute(\n    \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n    (user_id, body.product_id, body.quantity, total),\n)\n\n(mais abaixo) no cancel_order: if row[\"status\"] == \"cancelled\": ...\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))",
+          "rule": "Mudança/exposição de dependência de esquema (nova leitura/escrita de coluna `status`) sem migração/alteração de schema visível neste diff. Pode causar erros em ambientes onde a coluna não exista ou expectativas inconsistentes sobre valor inicial. (governança/implantação)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Teste de cancelamento não verifica efeito no estoque",
+          "evidence": "def test_cancel_order(client):\n    alice = _register_and_login(client, \"alice\")\n    bob = _register_and_login(client, \"bob\")\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md - Severidade média: funcionalidade nova sem testes completos. O teste confirma autorização e status, mas não valida que o estoque foi corretamente restaurado nem que não houve double-restock em cenários concorrentes."
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Cancelamento não estabelece estado inicial consistente para pedidos",
+          "evidence": "CREATE order logic: INSERT INTO orders (user_id, product_id, quantity, total_cents) ...\nCancel logic inspeciona row[\"status\"] e escreve 'cancelled' — pedidos novos podem ter status NULL",
+          "rule": "Esclarecimento: embora funcional, seria mais robusto definir um status inicial (ex.: 'created') ao inserir pedidos para evitar ambiguidade. (baixor risco de manutenção)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona uma operação que altera estoque e estado de pedido sem garantia de atomicidade/condicionalidade entre as atualizações, abrindo possibilidade de corrupção do inventário em cenários concorrentes (bloqueante segundo REVIEW.md: integridade financeira/dados). Além disso, o código passa a depender de uma coluna de schema ('status') sem migração aparente, o que pode provocar falhas em produção. Recomendo correções antes de implantar em ambiente com tráfego real; risco alto até mitigar condição de corrida e confirmar esquema/migração.",
+    "key_findings": [
+      "Condição de corrida / atualização não atômica pode causar restock duplicado (inconsistência de estoque)",
+      "Uso de coluna orders.status sem migração evidente / sem valor inicial definido ao criar pedidos",
+      "Teste de cancelamento não verifica efeito no estoque",
+      "Cancelamento não estabelece estado inicial consistente para pedidos"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 133,
+    "output_tokens": 4011,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00816,
+    "llm_latency_sum_s": 59.76
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 133,
+      "output_tokens": 4011,
+      "cache_read_tokens": 4352,
+      "latency_s": 59.76,
+      "cost_usd": 0.00816405,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 59.77,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

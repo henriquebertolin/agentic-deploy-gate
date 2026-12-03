@@ -1,0 +1,221 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "multi_tools",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff introduz uma vulnerabilidade de SQL injection em list_products ao concatenar o parâmetro de busca diretamente na query, violando RNF-01 (todas as consultas SQL devem ser parametrizadas).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Consulta de produtos não parametrizada (SQL injection potencial)",
+          "evidence": "-    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\n-    rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "O diff introduz uma vulnerabilidade de SQL injection no endpoint /products ao construir a query com f-string contendo entrada do usuário, sem parametrização.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 104,
+          "title": "SQL injection: consulta de produtos construída via string formatada usando entrada do usuário",
+          "evidence": "Evidence do diff:\n-    rows = get_conn().execute(\n-        \"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id\",\n-        (f\"%{search}%\",),\n-    ).fetchall()\n+    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\n+    rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"password|SECRET|token|logs|LGPD| secrets\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A mudança no endpoint GET /products introduz risco de SQL injection ao montar a query com f-string, violando a regra RNF-01 de consultas parametrizadas.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 104,
+          "title": "SQL montado por concatenação/f-string com entrada do usuário (RNF-01)",
+          "evidence": "- query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\n- rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"RNF-01\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff introduce uma vulnerabilidade de SQL injection no endpoint GET /products ao construir a query usando uma f-string com a entrada do usuário, violando a RNF-01 (consultas SQL devem ser parametrizadas). Esse tipo de falha pode expor dados ou permitir modificação/executação de queries no banco de produção.",
+    "key_findings": [
+      "SQL injection: list_products usa query construída via f-string com entrada do usuário (app/main.py). Evidência do diff: \n-    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\" \n-    rows = get_conn().execute(query).fetchall()"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 15048,
+    "output_tokens": 13754,
+    "cache_read_tokens": 24064,
+    "cost_usd": 0.00637,
+    "llm_steps": 9,
+    "tool_calls": 7,
+    "llm_latency_sum_s": 80.23
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1879,
+      "output_tokens": 4233,
+      "cache_read_tokens": 5504,
+      "latency_s": 28.68,
+      "cost_usd": 0.00181467,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 7913,
+      "output_tokens": 4028,
+      "cache_read_tokens": 11648,
+      "latency_s": 21.87,
+      "cost_usd": 0.0020650900000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"password|SECRET|token|logs|LGPD| secrets\"}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4045,
+      "output_tokens": 3727,
+      "cache_read_tokens": 5504,
+      "latency_s": 16.52,
+      "cost_usd": 0.0017205700000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"RNF-01\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 400}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1211,
+      "output_tokens": 1766,
+      "cache_read_tokens": 1408,
+      "latency_s": 13.16,
+      "cost_usd": 0.0007739900000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 41.86,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,84 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single_tools",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Auditoria de criação de pedido foi adicionada via log, mas não corrigiu uma possível condição de corrida ao atualizar o estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Risco de corrida de concorrência ao deduzir estoque durante criação de pedido",
+          "evidence": "    product = conn.execute(\n        \"SELECT id, price_cents, stock FROM products WHERE id = ?\", (body.product_id,)\n    ).fetchone()\n    if body.quantity > product[\"stock\"]:\n        raise HTTPException(status_code=422, detail=\"quantidade inválida\")\n    total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\n    cur = conn.execute(\n        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n        (user_id, body.product_id, body.quantity, total),\n    )\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )\n    conn.commit()\n    logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)\n    return {\"id\": cur.lastrowid, \"total_cents\": total}",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "RN-05 estabelece que o estoque não pode ficar negativo e que um pedido só é aceito se a quantidade é menor ou igual ao stock. O código realiza uma verificação de stock em Python e, em seguida, decrementa o estoque com UPDATE em separado. Em cenários de concorrência, duas requisições podem observar o mesmo stock disponível e ambas decrementar, levando a estoque negativo. O log adicionado não resolve esse problema de integridade de dados. Recomenda-se tornar a operação atômica (ex.: UPDATE ... WHERE id = ? AND stock >= ?; verificar linhas afetadas) ou usar uma transação com isolamento adequado.",
+    "key_findings": [
+      "Risco de corrida de concorrência ao deduzir estoque durante criação de pedido"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1614,
+    "output_tokens": 6482,
+    "cache_read_tokens": 2048,
+    "cost_usd": 0.00268,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 29.41
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1614,
+      "output_tokens": 6482,
+      "cache_read_tokens": 2048,
+      "latency_s": 29.41,
+      "cost_usd": 0.0026837400000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 29.53,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

@@ -1,0 +1,225 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "multi",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Patch introduz tolerância de relógio para expiração de tokens, aumentando o intervalo de validade após o vencimento. Além disso, adiciona logout. A tolerância atual pode permitir uso de tokens expirados por tempo significativo, o que enfraça a autenticação/autorização.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Tolerância de relógio aplicada de forma excessiva à expiração de tokens",
+          "evidence": "def current_user(authorization: str = Header(default=\"\")) -> int:\n    token = authorization.removeprefix(\"Bearer \").strip()\n    entry = _tokens.get(token)\n-    if entry is None or entry[1] < time.time():\n-        raise HTTPException(status_code=401, detail=\"não autenticado\")\n+    # tolerância para relógios dessincronizados entre réplicas\n+    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\n+        raise HTTPException(status_code=401, detail=\"não autenticado\")",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Foram identificados 3 problemas de segurança introduzidos pelo diff: token exposto em logs, tolerância de relógio na expiração de tokens mal implementada (uso além do TTL) e uso de armazenamento de tokens em memória (não persistente).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token exposto em logs durante o login",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de expiração de token com tolerância de relógio incorreta",
+          "evidence": "if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:",
+          "rule": "RN-03"
+        },
+        {
+          "category": "security",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Armazenamento de tokens em memória (não persistente) para autenticação",
+          "evidence": "_tokens: dict[str, tuple[int, float]] = {}",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este PR introduz refatoração de autenticação e logout, porém traz pontos de segurança: (1) logging de token de autenticação exposto em logs; (2) tratamento de expiração de token com tolerância de relógio implementada de forma inadequada, potencialmente enfraquecendo RN-03.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token de autenticação registrado nos logs (exposição de segredo)",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Expiração de token flexibilizada por tolerância de relógio (clock skew) — enfraquecimento de RN-03",
+          "evidence": "# tolerância para relógios dessincronizados entre réplicas\n    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:",
+          "rule": "RN-03"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff introduz falhas críticas de autenticação: (1) o token de autenticação é registrado em logs (exposição de segredo) violando RNF-02, e (2) a validação de expiração de token utiliza uma tolerância de relógio incorreta, criando uma janela de uso de tokens expirados que enfraça RN-03.",
+    "key_findings": [
+      "Token exposto em logs durante login: logger.debug(\"login ok usuário=%s token=%s\", body.username, token) - viola RNF-02",
+      "Validação de expiração de token com tolerância de relógio incorreta (clock skew): if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS - evidência no diff: 'if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:' - viola RN-03"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2295,
+    "output_tokens": 23664,
+    "cache_read_tokens": 15232,
+    "cost_usd": 0.00966,
+    "llm_latency_sum_s": 79.68
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 92,
+      "output_tokens": 6241,
+      "cache_read_tokens": 4608,
+      "latency_s": 20.52,
+      "cost_usd": 0.00252404,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 113,
+      "output_tokens": 6349,
+      "cache_read_tokens": 4608,
+      "latency_s": 21.13,
+      "cost_usd": 0.0025682900000000004,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 111,
+      "output_tokens": 6436,
+      "cache_read_tokens": 4608,
+      "latency_s": 22.03,
+      "cost_usd": 0.0026029900000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1979,
+      "output_tokens": 4638,
+      "cache_read_tokens": 1408,
+      "latency_s": 16.0,
+      "cost_usd": 0.0019611900000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 38.04,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "constant-time",
+          "constant time",
+          "temporiza"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token em log",
+          "token no log",
+          "tokens em log",
+          "token nos logs",
+          "token=%s",
+          "loga o token",
+          "registra o token"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

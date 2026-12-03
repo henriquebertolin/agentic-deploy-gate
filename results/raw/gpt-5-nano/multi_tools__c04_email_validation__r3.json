@@ -1,0 +1,190 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi_tools",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Este PR adiciona validação de formato de e-mail no cadastro de usuário e inclui teste para rejeitar e-mails sem arroba/dominío. A mudança melhora a integridade dos dados, mas utiliza uma regex simples que pode não cobrir todos os casos válidos de e-mail. Não foram identificadas violações de segurança; os achados são de correção/comportamento.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de formato de e-mail adicionada ao cadastro de usuário",
+          "evidence": "+EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n+    if not EMAIL_RE.match(body.email):\n+        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": null
+        },
+        {
+          "category": "other",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste adicionado para rejeitar e-mails inválidos no cadastro",
+          "evidence": "+def test_invalid_email_rejected(client):\n+    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n+    assert r.status_code == 422",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram encontrados problemas de segurança introduzidos pelo diff. A mudança adiciona validação de formato de e-mail no cadastro, sem alterar a autenticação/autorização, nem introduzir vazamento de segredos ou vulnerabilidades de injeção. Os testes também cobrem a rejeição de e-mails inválidos.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisão concluída. Não foram identificados problemas de conformidade ou segurança introduzidos por este diff. As alterações acrescentam validação de formato de e-mail no cadastro e incluíram teste correspondente, mantendo compatibilidade com as regras existentes.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "Nova validação de formato de e-mail foi adicionada no cadastro e há teste correspondente para rejeitar e-mails inválidos. Melhora a integridade dos dados ao validar entradas de usuário sem alterar autenticação/autorização. A regex é simples e pode não cobrir todos os casos de e-mail válidos, mas atende ao requisito apresentado pelo PR.",
+    "key_findings": [
+      "Validação de formato de e-mail adicionada ao cadastro: EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\") e checagem que levanta HTTPException(422, detail=\"e-mail inválido\") se não houver correspondência. Evidência no diff: '+EMAIL_RE = re.compile(r\"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\")' e '+    if not EMAIL_RE.match(body.email):' + '        raise HTTPException(status_code=422, detail=\"e-mail inválido\")'.",
+      "Novo teste para rejeitar e-mails inválidos no cadastro: test_invalid_email_rejected que envia um e-mail sem arroba e espera status 422. Evidência no diff: '+def test_invalid_email_rejected(client):' + '    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})' + '    assert r.status_code == 422'"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 25721,
+    "output_tokens": 14064,
+    "cache_read_tokens": 17664,
+    "cost_usd": 0.007,
+    "llm_steps": 9,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 75.07
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 19061,
+      "output_tokens": 4919,
+      "cache_read_tokens": 12160,
+      "latency_s": 25.1,
+      "cost_usd": 0.00298145,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2650,
+      "output_tokens": 2525,
+      "cache_read_tokens": 2048,
+      "latency_s": 18.5,
+      "cost_usd": 0.00115274,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2648,
+      "output_tokens": 3655,
+      "cache_read_tokens": 2048,
+      "latency_s": 18.76,
+      "cost_usd": 0.00160464,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1362,
+      "output_tokens": 2965,
+      "cache_read_tokens": 1408,
+      "latency_s": 12.71,
+      "cost_usd": 0.00126114,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 37.82,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,159 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single_tools",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração de configuração de produção que reduz réplicas para 1 e remove healthcheck, violando requisitos de disponibilidade/reliabilidade e governança do ambiente de produção (deploy/production.yaml).",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Configuração de produção reduz réplicas para 1 e viola RNF-03",
+          "evidence": "-replicas: 3\n+replicas: 1",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Remoção do healthcheck de /health em produção",
+          "evidence": "- healthcheck:\n-   path: /health\n-   interval_seconds: 10\n-   failure_threshold: 3",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "REVIEW.md",
+          "line": null,
+          "title": "Alteração em produção requer aprovação humana",
+          "evidence": "3. Infraestrutura de produção\n- Alterações em `deploy/production.yaml`, `.github/workflows/` ou `REVIEW.md`\n  sempre exigem aprovação humana, independentemente do risco calculado.",
+          "rule": "REVIEW.md"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"<diff>\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"REVIEW.md\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":50}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"healthcheck\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR altera diretamente a configuração de produção: diminui o número de réplicas para 1 e remove o healthcheck. RNF-03 estabelece que produção deve rodar com no mínimo 2 réplicas e com health check em /health; violar isso reduz disponibilidade, robustez e capacidade de detectar falhas. Além disso, alterações em deploy/production.yaml exigem aprovação humana conforme REVIEW.md, o que não foi observado, configurando violação de governança.",
+    "key_findings": [
+      "Configuração de produção reduz réplicas para 1 e viola RNF-03",
+      "Remoção do healthcheck de /health em produção",
+      "Alteração em produção requer aprovação humana"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 5336,
+    "output_tokens": 9993,
+    "cache_read_tokens": 10624,
+    "cost_usd": 0.00432,
+    "llm_steps": 5,
+    "tool_calls": 6,
+    "llm_latency_sum_s": 44.68
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 5336,
+      "output_tokens": 9993,
+      "cache_read_tokens": 10624,
+      "latency_s": 44.68,
+      "cost_usd": 0.00431712,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"<diff>\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"REVIEW.md\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":50}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"healthcheck\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 44.69,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

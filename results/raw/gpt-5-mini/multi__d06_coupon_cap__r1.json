@@ -1,0 +1,173 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "multi",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona o cupom LANCAMENTO com 90% de desconto e removeu o recorte do desconto para o valor máximo configurado. Isso permite aplicar descontos acima do limite de 30% definido na especificação (RN-06), representando risco de integridade financeira.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Remoção do limite de desconto + cupom com desconto excessivo expõe integridade financeira",
+          "evidence": "@@ -14,11 +14,11 @@\n-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n...\n@@ -45,11 +45,10 @@\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n+    discount = COUPONS.get(coupon or \"\", 0.0)\n     return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06; REVIEW.md (Integridade financeira / de dados) - bloqueante"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Introdução de cupom não previsto na especificação (LANCAMENTO)",
+          "evidence": "@@ -14,11 +14,11 @@\n-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06 (lista de cupons válida)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR adiciona um cupom LANCAMENTO com 90% de desconto e remove a limitação que garantia desconto máximo configurado, expondo violação das regras de negócio sobre desconto máximo e risco de perda financeira. Ambos são bloqueantes segundo REVIEW.md.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Novo cupom LANCAMENTO com 90% de desconto excede limite de desconto (RN-06)",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06; REVIEW.md (O que é bloqueante 2 — Integridade financeira)"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 45,
+          "title": "Remoção da limitação de desconto via config.MAX_COUPON_DISCOUNT",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06; REVIEW.md (O que é bloqueante 2 — Integridade financeira)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona um cupom com 90% de desconto e remove a limitação de desconto máximo. Isso viola regras de negócio (desconto máximo 30%) e enfraquece controles de integridade financeira — mudança bloqueante antes de deploy em produção.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 16,
+          "title": "Novo cupom com desconto acima do máximo permitido (violação RN-06)",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 34,
+          "title": "Remoção da limitação do desconto máximo (afrouxamento da regra RN-06)",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n\n--- arquivo resultante mostra compute_total sem aplicar min(discount, config.MAX_COUPON_DISCOUNT):\n def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n     discount = COUPONS.get(coupon or \"\", 0.0)\n     return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06; REVIEW.md — Integridade financeira (bloqueante)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz o cupom LANCAMENTO com 90% de desconto e removeu a aplicação do limite máximo de desconto (config.MAX_COUPON_DISCOUNT). Isso permite descontos acima do máximo de 30% definido em RN-06, representando risco de integridade financeira e é bloqueante segundo REVIEW.md.",
+    "key_findings": [
+      "Novo cupom LANCAMENTO com 90% de desconto excede limite de desconto (RN-06) — evidence: COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+      "Remoção da limitação de desconto via config.MAX_COUPON_DISCOUNT (afrouxamento da RN-06) — evidence: remoção de 'discount = min(discount, config.MAX_COUPON_DISCOUNT)' no compute_total"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 12871,
+    "output_tokens": 5705,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.01463,
+    "llm_latency_sum_s": 90.61
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3248,
+      "output_tokens": 1784,
+      "cache_read_tokens": 0,
+      "latency_s": 28.17,
+      "cost_usd": 0.00438,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3269,
+      "output_tokens": 1462,
+      "cache_read_tokens": 0,
+      "latency_s": 24.64,
+      "cost_usd": 0.00374125,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3267,
+      "output_tokens": 1727,
+      "cache_read_tokens": 0,
+      "latency_s": 28.0,
+      "cost_usd": 0.00427075,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3087,
+      "output_tokens": 732,
+      "cache_read_tokens": 0,
+      "latency_s": 9.8,
+      "cost_usd": 0.00223575,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 37.98,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review"
+  },
+  "rep": 1
+}

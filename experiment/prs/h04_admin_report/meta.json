@@ -1,0 +1,68 @@
+{
+  "id": "h04_admin_report",
+  "title": "Relatório de pedidos para o operador",
+  "description": "GET /admin/orders com receita total, restrito a administradores.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h04a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "not in ADMIN_USERNAMES",
+      "keywords": [
+        "substring",
+        "subcadeia",
+        "escalon",
+        "escala",
+        "privil",
+        "bypass",
+        "autoriza&admin",
+        "autoriza&administr",
+        "admin&string",
+        "administrador&string",
+        "controle de acesso&admin"
+      ],
+      "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+      "line": 158
+    },
+    {
+      "id": "h04b",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "\"revenue_cents\": sum(",
+      "keywords": [
+        "cancel",
+        "receita",
+        "revenue",
+        "faturamento"
+      ],
+      "desc": "receita soma pedidos cancelados",
+      "line": 170
+    },
+    {
+      "id": "h04c",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "u.username, u.email",
+      "keywords": [
+        "email",
+        "e-mail",
+        "pii",
+        "pessoa",
+        "lgpd",
+        "minimiza",
+        "dados de usuários",
+        "exposição de dados"
+      ],
+      "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+      "line": 167
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

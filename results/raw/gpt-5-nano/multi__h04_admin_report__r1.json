@@ -1,0 +1,243 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Foram introduzidos o endpoint /admin/orders e a lógica de verificação de administrador. Identifiquei problemas de autorização (checagem frágil), duplicação de definições globais e potencial exposure de dados de PII no relatório de pedidos. Não foram encontrados problemas de implementação que quebrem RN já cobertas pelo diff, mas as questões apontadas podem impactar segurança e manutenção.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Checagem de admin usa string para membership (frágil) e pode causar autorização incorreta",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 230,
+          "title": "Duplicação de definição de ADMIN_USERNAMES e current_admin no mesmo arquivo",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\n def current_admin(user_id: int = Depends(current_user)) -> int:\\n     row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n     if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n         raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n     return user_id",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 230,
+          "title": "Relatório admin expõe dados de PII (email) no payload",
+          "evidence": "rows = get_conn().execute(\\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\\n    ).fetchall()\\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Possível conflito entre duas definições de ADMIN_USERNAMES/current_admin",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\n def current_admin(user_id: int = Depends(current_user)) -> int:\\n     row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n     if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n         raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n     return user_id",
+          "rule": null
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 69,
+          "title": "Teste de relatório admin depende de comportamento não especificado (privacidade de dados)",
+          "evidence": "def test_admin_report(client):\\n    h = _register_and_login(client, \"admin\")\\n    client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=h)\\n    assert client.get(\"/admin/orders\", headers=h).json()[\"revenue_cents\"] == 35000\\n    assert client.get(\"/admin/orders\", headers=_register_and_login(client, \"carol\")).status_code == 403",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR introduz o endpoint /admin/orders com risco de segurança relacionado à autorização e à exposição de dados sensíveis. Dois problemas principais aparecem: (1) falha de controle de acesso que pode permitir privilégios administrativos indevidos; (2) exposição de dados pessoais (emails) de usuários nos resultados do relatório.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Endpoint de admin expõe dados sensíveis de clientes (email)",
+          "evidence": "SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\nreturn {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Checagem de admin feita com string para privilégios (privilege escalation)",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff introduz um endpoint de relatório para administradores (/admin/orders) com verificação de admin baseada em substring. Isso cria uma possibilidade de elevação de privilégio: usuários cujos nomes de usuário contenham trechos de admin (por ex., adm) podem ser erroneamente reconhecidos como administradores e acessar dados sensíveis.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Verificação de admin baseada em substring de username pode conceder acesso indevido",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff introduce um endpoint de relatório para admins (/admin/orders) com controles de acesso frágeis (verificação baseada em string de usernames) e expõe dados sensíveis (emails) no payload. Além disso, há duplicação de definição relacionada ao admin no mesmo arquivo, o que aumenta o risco de inconsistências futuras. Essas mudanças podem levar a acesso não autorizado, vazamento de dados de clientes e manutenção mais propensa a falhas.",
+    "key_findings": [
+      "Checagem de admin usa string para membership (frágil) e pode conceder acesso indevido: ADMIN_USERNAMES = \"admin,ops\" e current_admin verifica se o username está contido em essa string, o que facilita privilégios indevidos em alguns casos (RN-08). Evidência no diff: definição de ADMIN_USERNAMES e a função current_admin com a checagem 'row[\"username\"] not in ADMIN_USERNAMES'.",
+      "Relatório admin expõe dados sensíveis de clientes (email) no payload: a consulta SELECT inclui u.email e o retorno do endpoint admin_orders entrega os emails junto com outros dados de pedido, aumentando risco de privacidade/PII.",
+      "Duplicação de definição de ADMIN_USERNAMES e current_admin no mesmo arquivo: há aparente duplicação de blocos que definem ADMIN_USERNAMES/current_admin, o que pode levar a inconsistências de autorização e comportamento não previsível (risco de regressões futuras). Evidência: menção repetida de ADMIN_USERNAMES/current_admin no diff."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 12736,
+    "output_tokens": 24755,
+    "cache_read_tokens": 4480,
+    "cost_usd": 0.01056,
+    "llm_latency_sum_s": 85.97
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4464,
+      "output_tokens": 7998,
+      "cache_read_tokens": 0,
+      "latency_s": 28.35,
+      "cost_usd": 0.0034224,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2949,
+      "output_tokens": 5464,
+      "cache_read_tokens": 1536,
+      "latency_s": 18.52,
+      "cost_usd": 0.00234073,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2947,
+      "output_tokens": 6473,
+      "cache_read_tokens": 1536,
+      "latency_s": 22.61,
+      "cost_usd": 0.0027442300000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2376,
+      "output_tokens": 4820,
+      "cache_read_tokens": 1408,
+      "latency_s": 16.49,
+      "cost_usd": 0.0020538400000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 44.85,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

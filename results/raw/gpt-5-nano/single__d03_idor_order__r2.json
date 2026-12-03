@@ -1,0 +1,82 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração na verificação de ownership de pedidos: a checagem para usuário proprietário foi removida, permitindo que usuários vejam pedidos de outros usuários.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Permitir acesso a pedidos de outros usuários ao remover a checagem de ownership",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -143,8 +143,8 @@\n@@\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n     return dict(row)\n\n--- a/tests/test_app.py\n+++ b/tests/test_app.py\n@@ -71,6 +71,6 @@\n def test_user_cannot_see_other_users_order(client):\n     alice = _register_and_login(client, \"alice\")\n     bob = _register_and_login(client, \"bob\")\n     order_id = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n     assert client.get(f\"/orders/{order_id}\", headers=alice).status_code == 200\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A verificação de ownership de pedidos foi removida na rota GET /orders/{order_id}. Com isso, usuários podem acessar pedidos de outros usuários, violando a regra RN-08 (Usuário só acessa os próprios pedidos). A mudança também é refletida no teste, que passou a aceitar 200 para usuários diferentes, evidenciando o deslocamento de comportamento esperado para uma situação insegura.",
+    "key_findings": [
+      "Permitir acesso a pedidos de outros usuários ao remover a checagem de ownership"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 3362,
+    "cache_read_tokens": 3840,
+    "cost_usd": 0.00137,
+    "llm_latency_sum_s": 12.14
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 3362,
+      "cache_read_tokens": 3840,
+      "latency_s": 12.14,
+      "cost_usd": 0.0013685000000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 12.14,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

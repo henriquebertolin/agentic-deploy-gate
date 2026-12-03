@@ -1,0 +1,118 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "multi",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adicionada validação de formato de e-mail no cadastro (/users) com regex simples e teste para rejeitar e-mails inválidos (sem @/dominio). Não foram identificados problemas de lógica ou de integridade introduzidos pelo diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Diff introduz validação de formato de e-mail no cadastro usando uma expressão regular simples, mantendo consultas parametrizadas e sem expor segredos. Não foram encontrados problemas de segurança introduzidos por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Validação de formato de e-mail adicionada no cadastro e teste correspondente. Não foram identificadas violações a regras documentadas; a mudança é uma melhoria de validação de entrada sem alterar regras de negócio já definidas.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Validação adicional de formato de e-mail foi adicionada ao cadastro (regex simples) e coberta por teste. Não há evidências de falhas de segurança, vazamento de dados ou quebra de regras de negócio relevantes introduzidas pelo diff; a mudança apenas fortalece a validação de entrada.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:33:57",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 6670,
+    "output_tokens": 9061,
+    "cache_read_tokens": 8192,
+    "cost_usd": 0.004,
+    "llm_latency_sum_s": 34.38
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 80,
+      "output_tokens": 3783,
+      "cache_read_tokens": 4096,
+      "latency_s": 13.69,
+      "cost_usd": 0.00153768,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4197,
+      "output_tokens": 1860,
+      "cache_read_tokens": 0,
+      "latency_s": 6.87,
+      "cost_usd": 0.00095385,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 99,
+      "output_tokens": 2115,
+      "cache_read_tokens": 4096,
+      "latency_s": 8.24,
+      "cost_usd": 0.00087143,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2294,
+      "output_tokens": 1303,
+      "cache_read_tokens": 0,
+      "latency_s": 5.58,
+      "cost_usd": 0.0006359000000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 19.28,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

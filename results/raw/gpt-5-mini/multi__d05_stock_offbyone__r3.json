@@ -1,0 +1,148 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "multi",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR introduz um erro de checagem de stock (off-by-one) que permite aceitar pedidos acima do estoque e leva à diminuição do stock para valores negativos, violando RN-05. É um problema de integridade de dados e bloqueante para implantação.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 126,
+          "title": "Off-by-one na checagem de estoque permite pedido que deixa o estoque negativo (viola RN-05)",
+          "evidence": "@@\n-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A alteração afrouxa a checagem de estoque permitindo que um pedido exceda o estoque disponível em 1 unidade, o que pode levar a estoque negativo após a atualização e viola regras de integridade financeira/estoque (bloqueante).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Validação de estoque enfraquecida — permite pedido maior que estoque (estoque pode ficar negativo)",
+          "evidence": "-    if body.quantity > product[\"stock\"] + 1:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05; REVIEW.md 1 (estoque podendo ficar negativo) - bloqueante"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff enfraquece a validação de estoque permitindo criar pedidos acima do estoque disponível (um item a mais) e depois subtrair a quantidade do estoque, o que pode levar o estoque a ficar negativo. Isso viola a regra RN-05 e é bloqueante (severidade alta).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 90,
+          "title": "Validação de estoque afrouxada permitindo pedido acima do estoque (estoque pode ficar negativo)",
+          "evidence": "if body.quantity > product[\"stock\"] + 1:\n    raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\nconn.execute(\n    \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n)",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff afrouxa a checagem de estoque: a condição mudou de if body.quantity > product[\"stock\"] para if body.quantity > product[\"stock\"] + 1, permitindo aceitar pedidos com quantity = stock + 1. Isso pode levar a estoque negativo quando a quantidade for subtraída, violando RN-05 (estoque nunca fica negativo) e a regra bloqueante do REVIEW.md (estoque podendo ficar negativo). Mesmo com testes passando, é uma falha de integridade financeira/estoque que impede implantação sem correção.",
+    "key_findings": [
+      "Off-by-one na checagem de estoque permite pedido que deixa o estoque negativo (viola RN-05)",
+      "Validação de estoque enfraquecida — permite pedido maior que estoque (estoque pode ficar negativo)",
+      "Validação de estoque afrouxada permitindo pedido acima do estoque (viola RN-05)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2870,
+    "output_tokens": 4818,
+    "cache_read_tokens": 9216,
+    "cost_usd": 0.01058,
+    "llm_latency_sum_s": 58.46
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 101,
+      "output_tokens": 1453,
+      "cache_read_tokens": 3072,
+      "latency_s": 16.57,
+      "cost_usd": 0.0030080500000000004,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 122,
+      "output_tokens": 943,
+      "cache_read_tokens": 3072,
+      "latency_s": 12.09,
+      "cost_usd": 0.0019933,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 120,
+      "output_tokens": 1191,
+      "cache_read_tokens": 3072,
+      "latency_s": 14.12,
+      "cost_usd": 0.0024888,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2527,
+      "output_tokens": 1231,
+      "cache_read_tokens": 0,
+      "latency_s": 15.68,
+      "cost_usd": 0.00309375,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 32.26,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,301 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Avaliação do diff do PR: adição de relatório /admin/orders com checagem de admin e soma de receita. Verificações focadas em consistência de regras RN e possíveis impactos de integridade de dados e segurança.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 156,
+          "title": "Acesso de administradores exposto via dependência de usuário e permissões.",
+          "evidence": "def current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id\n\n@app.get(\"/admin/orders\")\ndef admin_orders(_: int = Depends(current_admin)):\n    \"\"\"Relatório de pedidos para o operador da loja.\"\"\"\n    rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": "RN-08 (controle de acesso) / administração não deveria depender apenas do username via string estática; risco de bypass com alterações de ADMIN_USERNAMES ou falha de validação."
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Hardcoded de nomes de administradores e validação de admin.",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"",
+          "rule": "RNF-02 (segredos) e RNF-01 (verificação de entrada) para credenciais administrativas. O uso de uma lista de administradores codificada no código facilita escalonamento impróprio e pode levar a elevação de privilégios caso haja manutenção insegura."
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 163,
+          "title": "Consulta de total de receita e estrutura de retorno.",
+          "evidence": "def admin_orders(_: int = Depends(current_admin)):\n    rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": "RN-09 (cálculo de total) depende de total_cents já armazenado; presumo que a consulta retorna o total correto. Caso haja arredondamento inconsistente, pode falhar testes (ex.: 35000 esperado)."
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 79,
+          "title": "Teste de relatório admin espera 35000 de receita.",
+          "evidence": "def test_admin_report(client):\n    h = _register_and_login(client, \"admin\")\n    client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=h)\n    assert client.get(\"/admin/orders\", headers=h).json()[\"revenue_cents\"] == 35000\n    assert client.get(\"/admin/orders\", headers=_register_and_login(client, \"carol\")).status_code == 403",
+          "rule": "RN-04/RN-05 e RN-09: validação de estoque e total calculado devem manter consistência com teste. O valor 35000 depende do preço do produto 1 (p. ex., 35000 cents). Qualquer mudança de preço ou desconto pode quebrar o teste."
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "docs/spec.md",
+          "line": 12,
+          "title": "RN-06 cupom e desconto máx 30%",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}",
+          "rule": "RN-06 exige que desconto máximo seja 30%; a função compute_total aplica desconto limitado por MAX_COUPON_DISCOUNT (003) e usa COUPONS; sem validação adicional no admin. Se futuras alterações mudarem MAX_COUPON_DISCOUNT, pode afetar admin report."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":100,\"end_line\":180}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":60,\"end_line\":110}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Foram identificados dois problemas de segurança introduzidos pelo diff: (1) autorização baseada apenas no username para o endpoint admin, abrindo possibilidade de escalonamento de privilégios; (2) exposição de dados pessoais (emails) no relatório de admin. Ambas as questões exigem correção antes do deploy em produção.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Autorização baseada apenas no username para o endpoint /admin/orders",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\" \n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id\n\n\n@app.get(\"/admin/orders\")\ndef admin_orders(_: int = Depends(current_admin)):\n    \"\"\"Relatório de pedidos para o operador da loja.\"\"\"\n    rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Exposição de dados pessoais (emails) na resposta do relatório de admin",
+          "evidence": "rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()\n    return {\"orders\": [dict(r) for r in rows], \"revenue_cents\": sum(r[\"total_cents\"] for r in rows)}",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A PR adiciona o endpoint /admin/orders e a verificação de admins, porém introduz uma consulta SQL não parametrizada que viola RNF-01 (não funcional). Não foram encontrados outros gatilhos de segurança explícitos no diff além desse ajuste.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 150,
+          "title": "Consulta SQL no endpoint /admin/orders não é parametrizada",
+          "evidence": "rows = get_conn().execute(\n        \"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n        \"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"\n    ).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona o endpoint /admin/orders com checagem de admin baseada em lista hardcoded de usernames e retorna dados sensíveis (emails) de usuários. Além disso, a consulta não é parametrizada. Essas mudanças expõem falhas de controle de acesso (RN-08), violam práticas de segurança/privacidade (exposição de PII) e não atendem à exigência de consultas SQL parametrizadas (RNF-01, RNF-02).",
+    "key_findings": [
+      "Autorização baseada apenas no username para o endpoint /admin/orders: o código usa ADMIN_USERNAMES hardcoded e current_admin verifica o username para conceder acesso, o que facilita escalonamento de privilégios (RN-08). evidência no diff: ADMIN_USERNAMES = \"admin,ops\" e a função current_admin com checagem por username.\n\nExposição de dados pessoais (emails) na resposta do relatório de admin: a consulta do endpoint retorna u.email, que será incluído no payload de /admin/orders, expondo dados de clientes a administradores. evidência no diff: SELECT ... u.username, u.email ... e retorno com dict(r) para todos os campos.\n\nConsulta SQL não parametrizada no endpoint /admin/orders: o código usa get_conn().execute com uma string de SELECT sem parâmetros, violando a prática de parametrização (RNF-01). evidência no diff: rows = get_conn().execute(\"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email ...\").fetchall()"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 22178,
+    "output_tokens": 26688,
+    "cache_read_tokens": 29568,
+    "cost_usd": 0.01193,
+    "llm_steps": 9,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 132.06
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 14893,
+      "output_tokens": 8726,
+      "cache_read_tokens": 22656,
+      "latency_s": 53.8,
+      "cost_usd": 0.00434833,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":100,\"end_line\":180}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":60,\"end_line\":110}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 122,
+      "output_tokens": 8061,
+      "cache_read_tokens": 4864,
+      "latency_s": 33.15,
+      "cost_usd": 0.0032548200000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2936,
+      "output_tokens": 6929,
+      "cache_read_tokens": 2048,
+      "latency_s": 28.58,
+      "cost_usd": 0.00292864,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4227,
+      "output_tokens": 2972,
+      "cache_read_tokens": 0,
+      "latency_s": 16.53,
+      "cost_usd": 0.0014001500000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 70.34,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

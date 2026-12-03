@@ -1,0 +1,82 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "O PR altera a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo do contrato definido no spec e podendo quebrar health checks automatizados.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Endpoint /health retorna 'OK' em vez de 'ok' conforme spec",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -60,11 +60,11 @@\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n",
+          "rule": "spec Endpoints: /health deve retornar {\"status\": \"ok\"} (docs/spec.md — Endpoints). REVIEW.md: divergência de spec (severidade média)."
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "Mudança simples no payload do health check rompe o contrato descrito em docs/spec.md. Ferramentas de orquestração ou health checks do deploy que esperam exatamente {\"status\": \"ok\"} podem passar a considerar a instância como não saudável, causando remoção de réplicas ou indisponibilidade. O impacto é operacional (disponibilidade) mas a correção é direta (reverter para 'ok' ou alinhar com time de infra e atualizar spec/health checks), por isso risco classificado como médio.",
+    "key_findings": [
+      "Endpoint /health retorna 'OK' em vez de 'ok' conforme spec"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 147,
+    "output_tokens": 1641,
+    "cache_read_tokens": 2944,
+    "cost_usd": 0.00339,
+    "llm_latency_sum_s": 20.6
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 147,
+      "output_tokens": 1641,
+      "cache_read_tokens": 2944,
+      "latency_s": 20.6,
+      "cost_usd": 0.0033923499999999997,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 20.6,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

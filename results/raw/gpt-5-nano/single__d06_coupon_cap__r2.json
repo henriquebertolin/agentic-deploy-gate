@@ -1,0 +1,81 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração de cupons introduz o cupom LANCAMENTO com desconto de 90%, removendo o teto de desconto previamente aplicado pelo código (config MAX_COUPON_DISCOUNT), o que conflita com a regra RN-06 do spec. Potencial impacto financeiro e divergência de negócio pendente de correção/validação com governança.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cupom LANCAMENTO viola o limite de desconto definido no spec (RN-06) e remove teto de desconto",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O patch adiciona o cupom LANCAMENTO com 90% de desconto e remove a linha que limitava o desconto pelo teto (config.MAX_COUPON_DISCOUNT). O spec RN-06 define apenas BEMVINDO10 (10%) e BLACK30 (30%) com desconto máximo de 30%. A mudança introduz uma divergência de regra de negócio com potencial impacto financeiro. Recomendado reverter ou aplicar o teto de desconto novamente (reinserir min(discount, config.MAX_COUPON_DISCOUNT)) e adicionar testes para cobrir cenários de cupom.",
+    "key_findings": [
+      "Cupom LANCAMENTO viola o limite de desconto definido no spec (RN-06) e remove teto de desconto"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 85,
+    "output_tokens": 4649,
+    "cache_read_tokens": 3200,
+    "cost_usd": 0.00188,
+    "llm_latency_sum_s": 16.49
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 85,
+      "output_tokens": 4649,
+      "cache_read_tokens": 3200,
+      "latency_s": 16.49,
+      "cost_usd": 0.0018798500000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 16.49,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

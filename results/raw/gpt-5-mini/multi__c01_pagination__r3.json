@@ -1,0 +1,118 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "multi",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "A alteração adiciona paginação a GET /products com validação de limit/offset e testes cobrindo comportamento básico. Nenhum problema de lógica, integridade de dados financeiros ou de contorno foi introduzido por este diff dentro do escopo de correção (off-by-one, valores negativos/zero, integridade financeira, tratamento de erros e testes faltantes).",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Alteração adiciona paginação em GET /products com validação de limit/offset e ajusta testes. Não foram introduzidos segredos, SQL por concatenação, logs com dados sensíveis, nem alterações em autenticação/autorização neste diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisão de conformidade do diff para paginação em GET /products concluída. Não foram encontradas violações das regras especificadas (RN-xx, RNF-xx) nem da política de revisão (REVIEW.md) introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona paginação a GET /products com validação (1 ≤ limit ≤ 100, offset ≥ 0), usa SQL parametrizado e inclui testes que passaram no CI. Não foram introduzidos segredos, logs sensíveis, concatenação de SQL nem alterações de autenticação/autorização que violem RNF-01/RNF-02 ou regras de negócio do spec.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:25:01",
+    "pr": "Paginação em GET /products",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 819,
+    "output_tokens": 3357,
+    "cache_read_tokens": 14080,
+    "cost_usd": 0.00727,
+    "llm_latency_sum_s": 55.81
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 84,
+      "output_tokens": 1248,
+      "cache_read_tokens": 4096,
+      "latency_s": 19.57,
+      "cost_usd": 0.0026194,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 105,
+      "output_tokens": 520,
+      "cache_read_tokens": 4096,
+      "latency_s": 7.43,
+      "cost_usd": 0.00116865,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 103,
+      "output_tokens": 1035,
+      "cache_read_tokens": 4096,
+      "latency_s": 16.01,
+      "cost_usd": 0.0021981500000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 527,
+      "output_tokens": 554,
+      "cache_read_tokens": 1792,
+      "latency_s": 12.8,
+      "cost_usd": 0.00128455,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 32.38,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

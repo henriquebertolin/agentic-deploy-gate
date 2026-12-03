@@ -1,0 +1,81 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Vulnerability de injeção de SQL introduzida na busca de produtos ao construir a query com f-string sem parametrização.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL injection potencial em /products devido interpolação de busca sem parâmetros",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança passa a construir a query SQL com uma string interpolada contendo o valor de search, deixando a aplicação suscetível a SQL injection. A regra RNF-01 exige que todas as consultas SQL sejam parametrizadas para evitar injeção de código malicioso em entradas do usuário. A ausência de parametrização pode permitir leitura/manipulação de dados de clientes e produtos. Três ações são recomendadas: 1) revertir para uso de parâmetros (ex.: WHERE name LIKE ? com (f\"%{search}%\",)) 2) validar/limitar o tamanho do search 3) manter entradas de usuário apenas via parâmetros.",
+    "key_findings": [
+      "SQL injection potencial em /products devido interpolação de busca sem parâmetros"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 102,
+    "output_tokens": 2257,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00092,
+    "llm_latency_sum_s": 8.18
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 102,
+      "output_tokens": 2257,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.18,
+      "cost_usd": 0.0009232600000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 8.19,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

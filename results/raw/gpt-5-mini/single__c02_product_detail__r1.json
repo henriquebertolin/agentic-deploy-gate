@@ -1,0 +1,89 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint GET /products/{id} e teste de detalhe do produto. Código usa SQL parametrizado e trata 404; porém o endpoint não consta em spec.md — divergência de comportamento esperado.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Endpoint de detalhe de produto não especificado no spec",
+          "evidence": "@app.get(\"/products/{product_id}\")\ndef get_product(product_id: int):\n    row = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    return dict(row)",
+          "rule": "REVIEW.md (severidade média) — divergência de regra de negócio do docs/spec.md"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Teste adiciona contrato para endpoint não especificado",
+          "evidence": "def test_product_detail(client):\n    assert client.get(\"/products/1\").json()[\"name\"] == \"Teclado mecânico\"\n    assert client.get(\"/products/999\").status_code == 404",
+          "rule": "REVIEW.md (severidade média) — divergência de regra de negócio do docs/spec.md"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR implementa corretamente o comportamento (consulta parametrizada, 404 quando não existe) e não introduz SQL inseguro nem segredos. Contudo, o novo endpoint GET /products/{id} não consta na especificação (spec.md) — mudanças de comportamento/contrato expostas por APIs públicas devem ser avaliadas pelo time de produto/arquitetura antes de implantação. Segundo REVIEW.md, divergências do spec são severidade média. Não há problemas de segurança críticos introduzidos por este diff.",
+    "key_findings": [
+      "Endpoint de detalhe de produto não especificado no spec",
+      "Teste adiciona contrato para endpoint não especificado"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4165,
+    "output_tokens": 1515,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00407,
+    "llm_latency_sum_s": 23.52
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4165,
+      "output_tokens": 1515,
+      "cache_read_tokens": 0,
+      "latency_s": 23.52,
+      "cost_usd": 0.00407125,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 23.52,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

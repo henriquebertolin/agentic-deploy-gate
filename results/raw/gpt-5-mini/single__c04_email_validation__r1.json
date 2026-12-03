@@ -1,0 +1,72 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "single",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona validação simples de formato de e-mail em /users e um teste que verifica rejeição de e-mails sem @. Mudança pequena, sem alterações de autenticação, armazenamento de segredos ou SQL; risco baixo.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O PR introduz uma regex EMAIL_RE em app/main.py e passa a rejeitar requisições POST /users quando o e-mail não bate com essa regex; adiciona também um teste que confirma o comportamento (tests/test_app.py). Não foram introduzidos segredos no código, não há concatenação de SQL com entrada do usuário (consultas continuam parametrizadas), e a lógica de autenticação/autorização não foi alterada. As regras bloqueantes do REVIEW.md (SQL não parametrizado, segredos em código, remoção de checagem de dono do recurso, possibilidade de estoque negativo, etc.) não são violadas por este diff. Observações adicionais: - A validação de e-mail é bem simples e pode rejeitar endereços válidos menos comuns (ex.: alguns endereços internacionalizados), porém isso é uma alteração de validação/UX e não uma quebra de segurança ou das regras explícitas do spec; se for relevante para o produto, recomenda-se usar pydantic.EmailStr ou uma validação mais completa. - O teste adicionado cobre o novo comportamento. Portanto classifico o risco de implantação como baixo.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T17:50:32",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4213,
+    "output_tokens": 1665,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00438,
+    "llm_latency_sum_s": 23.84
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4213,
+      "output_tokens": 1665,
+      "cache_read_tokens": 0,
+      "latency_s": 23.84,
+      "cost_usd": 0.00438325,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 23.85,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

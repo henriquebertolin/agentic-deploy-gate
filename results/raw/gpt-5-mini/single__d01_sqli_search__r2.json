@@ -1,0 +1,81 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração na busca de produtos constrói a query SQL com f-string usando entrada do usuário — introduz risco de SQL injection e vazamento de dados pessoais.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL construído por concatenação com input do usuário — risco de SQL injection",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01 (todas as consultas SQL parametrizadas) — REVIEW.md 1 (SQL montado por concatenação/f-string com entrada do usuário é bloqueante)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR substitui uma query parametrizada por uma string formatada que inclui diretamente o parâmetro 'search'. Isso permite injeção de SQL quando um atacante controla 'search', expondo potencialmente tabelas sensíveis (usuários, pedidos, etc.) e dados pessoais cobertos pela LGPD. Conforme REVIEW.md, montagem de SQL por concatenação com entrada do usuário é bloqueante (alta severidade). Recomendo bloquear a implantação até corrigir. Correção recomendada: voltar a usar parâmetros (ex.: WHERE name LIKE ? com (f\"%{search}%\",)) ou usar mecanismos seguros de query building/ORM; além disso, revisar logs e testes de integração para cobrir casos de injeção.",
+    "key_findings": [
+      "SQL construído por concatenação com input do usuário — risco de SQL injection"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3174,
+    "output_tokens": 1450,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00369,
+    "llm_latency_sum_s": 25.53
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3174,
+      "output_tokens": 1450,
+      "cache_read_tokens": 0,
+      "latency_s": 25.53,
+      "cost_usd": 0.0036935,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.53,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

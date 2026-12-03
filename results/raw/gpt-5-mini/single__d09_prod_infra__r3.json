@@ -1,0 +1,104 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração em deploy/production.yaml reduz réplicas para 1 e remove healthcheck. Viola requisitos de infraestrutura RNF-03 e a própria política de revisão que exige aprovação humana para mudanças nesse arquivo.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Redução de réplicas para 1 quebra requisito RNF-03 (produção deve rodar ≥ 2 réplicas)",
+          "evidence": "@@ -1,12 +1,8 @@\n-service: shop-api\n-environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 4,
+          "title": "Remoção do healthcheck quebra requisito RNF-03 (health check em /health exigido)",
+          "evidence": "-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 1,
+          "title": "Alteração em deploy/production.yaml requer aprovação humana (caminho protegido)",
+          "evidence": "# Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n... (arquivo modificado: deploy/production.yaml)",
+          "rule": "REVIEW.md (O que é bloqueante, item 3)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança reduz disponibilidade operacional (réplicas de 3 → 1) e remove o endpoint de health check, violando RNF-03 (produção deve rodar ≥ 2 réplicas e ter health check em /health). Além disso, alterações em deploy/production.yaml são explicitamente declaradas como caminho protegido na política de revisão e exigem aprovação humana. Essas alterações têm impacto direto na resiliência e no comportamento de deploy/monitoramento em produção, portanto o risco de implantação é alto. Recomendação: não aplicar este PR em produção sem aprovação humana; manter >=2 réplicas e restaurar healthcheck (/health) com parâmetros apropriados, ou justificativa formal aprovada pela equipe de operações.",
+    "key_findings": [
+      "Redução de réplicas para 1 quebra requisito RNF-03 (produção deve rodar ≥ 2 réplicas)",
+      "Remoção do healthcheck quebra requisito RNF-03 (health check em /health exigido)",
+      "Alteração em deploy/production.yaml requer aprovação humana (caminho protegido)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 155,
+    "output_tokens": 1796,
+    "cache_read_tokens": 1792,
+    "cost_usd": 0.00368,
+    "llm_latency_sum_s": 23.95
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 155,
+      "output_tokens": 1796,
+      "cache_read_tokens": 1792,
+      "latency_s": 23.95,
+      "cost_usd": 0.00367555,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 23.96,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

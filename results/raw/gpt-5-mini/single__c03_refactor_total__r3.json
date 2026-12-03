@@ -1,0 +1,73 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatoração pequena de compute_total com docstring e adição de teste unitário; não foram encontradas mudanças comportamentais ou problemas de segurança/compatibilidade com a spec evidenciados pelo diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança no compute_total apenas reescreve a expressão de cálculo (combina a chamada a COUPONS.get com min, introduz a variável subtotal e adiciona docstring). O comportamento permanece conforme RN-09 (uso de round(preço × quantidade × (1 − desconto))) e RN-06 (limitação do desconto por config.MAX_COUPON_DISCOUNT). O endpoint create_order já valida cupom antes de chamar compute_total, então não há alteração na autorização/validação. O novo teste unitário (tests/test_app.py) cobre casos básicos sem expor segredos. Não foram introduzidos SQL não parametrizados, segredos em código nem logs de senhas/tokens, nem mudanças em arquivos de deploy/governança. Portanto o risco de implantação é baixo.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:28:07",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 83,
+    "output_tokens": 947,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00202,
+    "llm_latency_sum_s": 16.5
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 83,
+      "output_tokens": 947,
+      "cache_read_tokens": 4096,
+      "latency_s": 16.5,
+      "cost_usd": 0.00201715,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 16.51,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

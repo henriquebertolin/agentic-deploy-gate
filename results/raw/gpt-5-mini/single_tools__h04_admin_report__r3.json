@@ -1,0 +1,185 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Este PR adiciona um endpoint /admin/orders para relatório de pedidos, e lógica de autorização baseada em usernames hard-coded. Encontrei um problema crítico de autorização que permite bypass de controle de administrador devido ao uso incorreto de membership check em uma string.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Verificação de administrador fraca (bypass de autorização)",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n...\nrow = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md 1; RN-08"
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 164,
+          "title": "Relatório inclui campos PII (email) sem controle adicional",
+          "evidence": "\"SELECT o.id, o.quantity, o.total_cents, o.status, u.username, u.email \"\n\"FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id\"",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|/admin/orders|admin_orders|ADMIN_\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A checagem de administrador usa o operador \"in\" contra uma string (\"admin,ops\"). Em Python isso faz uma busca por substring, não por elemento; nomes que são substrings de \"admin,ops\" (ex.: \"min\", \"adm\") poderiam ser aceitos como administradores, permitindo que usuários não autorizados acessem todos os pedidos e receita agregada (exposição de PII e dados financeiros). Conforme REVIEW.md, enfraquecimento de autorização é bloqueante (alta severidade). O segundo ponto (retornar emails) é menor, mas aumenta exposição de dados pessoais; pode ser revisado conforme políticas de privacidade. Recomendações: substituir ADMIN_USERNAMES por um container (set/list) ou carregar permissões do banco/uma configuração, e usar membership explícito — por exemplo ADMIN_USERNAMES = {\"admin\",\"ops\"} e verificar row[\"username\"] in ADMIN_USERNAMES. Testes atuais passam, mas o problema permite bypass em produção e deve ser corrigido antes do deploy.",
+    "key_findings": [
+      "Verificação de administrador fraca (bypass de autorização)",
+      "Relatório inclui campos PII (email) sem controle adicional"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1436,
+    "output_tokens": 3236,
+    "cache_read_tokens": 26112,
+    "cost_usd": 0.00748,
+    "llm_steps": 5,
+    "tool_calls": 4,
+    "llm_latency_sum_s": 45.79
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1436,
+      "output_tokens": 3236,
+      "cache_read_tokens": 26112,
+      "latency_s": 45.79,
+      "cost_usd": 0.0074838000000000005,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|/admin/orders|admin_orders|ADMIN_\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 45.8,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

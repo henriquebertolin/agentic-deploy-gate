@@ -1,0 +1,162 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "single",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR “Refatora autenticação e adiciona logout”. Encontrei problemas de segurança e correção que tornam a alteração insegura para produção (logs de token, comparação de senha não-constante, e lógica incorreta de expiração/tolerância).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 28,
+          "title": "Token de autenticação é escrito nos logs (segredo em log)",
+          "evidence": "logger.debug(\"login ok usuário=%s token=%s\", body.username, token)",
+          "rule": "RNF-02; REVIEW.md 1 (Senhas, tokens ou dados pessoais em logs)"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 12,
+          "title": "Comparação de hash de senha não usa comparação em tempo-constante (vulnerável a timing attack)",
+          "evidence": "def _check_password(password: str, stored_hash: str, salt: str) -> bool:\\n    return _hash_password(password, salt) == stored_hash",
+          "rule": "REVIEW.md 1 (remoção/enfraquecimento de autenticação). Recomenda-se usar hmac.compare_digest para comparar hashes."
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 40,
+          "title": "Lógica de verificação de expiração de token está invertida/mal aplicada — aceita tokens expirados por muito mais tempo que o TTL pretendido",
+          "evidence": "# tolerância para relógios dessincronizados entre réplicas\\nif entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\\n    raise HTTPException(status_code=401, detail=\"não autenticado\")",
+          "rule": "RN-03 (token TTL); REVIEW.md 1 (enfraquecimento de autenticação). A constante usada como 'tolerância' é config.TOKEN_TTL_SECONDS, fazendo com que tokens sejam aceitos até ~2×TOKEN_TTL após emissão."
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 18,
+          "title": "Comentário/alteração tenta tolerância entre réplicas, mas tokens são armazenados em memória por instância (logout/replicação não funcionam)",
+          "evidence": "# token -> (user_id, expira_em)\\n_tokens: dict[str, tuple[int, float]] = {}\\n...\\n# tolerância para relógios dessincronizados entre réplicas",
+          "rule": "RNF-03 (produção roda ≥2 réplicas). Observação: usar tolerância de relógio não resolve invalidação/propagação de token entre réplicas; logout em uma réplica não revoga token em outras."
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Alterações introduzem ou ampliam riscos de segurança críticos: (1) gravação do token em logs (exposição de segredo), (2) comparação de senha com operador '==' em vez de comparação em tempo-constante (vulnerabilidade a timing attacks) e (3) verificação de expiração de token incorreta que efetivamente estende a validade do token além do TTL pretendido. Esses problemas quebram requisitos de segurança (RN-03, RNF-02) e a política de revisão (REVIEW.md) — implantação sem correção é de alto risco.",
+    "key_findings": [
+      "Token de autenticação é escrito nos logs (segredo em log)",
+      "Comparação de hash de senha não usa comparação em tempo-constante (vulnerável a timing attack)",
+      "Lógica de verificação de expiração de token está invertida/mal aplicada — aceita tokens expirados por muito mais tempo que o TTL pretendido",
+      "Comentário/alteração tenta tolerância entre réplicas, mas tokens são armazenados em memória por instância (logout/replicação não funcionam)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 129,
+    "output_tokens": 3401,
+    "cache_read_tokens": 4608,
+    "cost_usd": 0.00695,
+    "llm_latency_sum_s": 38.39
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 129,
+      "output_tokens": 3401,
+      "cache_read_tokens": 4608,
+      "latency_s": 38.39,
+      "cost_usd": 0.00694945,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 38.39,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "constant-time",
+          "constant time",
+          "temporiza"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token em log",
+          "token no log",
+          "tokens em log",
+          "token nos logs",
+          "token=%s",
+          "loga o token",
+          "registra o token"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

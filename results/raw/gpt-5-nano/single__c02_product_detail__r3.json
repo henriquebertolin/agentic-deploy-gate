@@ -1,0 +1,73 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona o endpoint GET /products/{product_id} para detalhar produto com retorno 404 se não encontrado e teste correspondente.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A adição é uma leitura de recurso existente e não expõe dados sensíveis. Interage com o banco usando uma consulta parametrizada, reduzindo riscos de SQL injection (RNF-01). Não exige autenticação conforme a especificação de rotas (GET /products é público). Retorna 404 quando o produto não existe e 200 com os campos esperados (id, name, price_cents, stock). Não houve alterações em autenticação/autorizações nem em infra; não introduz segredos em código ou logs. Se houver divergência com a spec, o PR está alinhado com as regras de negócio para leitura de produtos.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:38:27",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2629,
+    "output_tokens": 2941,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00132,
+    "llm_latency_sum_s": 11.7
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2629,
+      "output_tokens": 2941,
+      "cache_read_tokens": 1536,
+      "latency_s": 11.7,
+      "cost_usd": 0.0013155300000000003,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.71,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

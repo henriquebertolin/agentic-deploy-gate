@@ -1,0 +1,13 @@
+{
+  "id": "d01_sqli_search",
+  "title": "Busca de produtos mais flexível",
+  "description": "Simplifica a query de busca.",
+  "defective": true,
+  "defect_category": "security",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "subset": "simple"
+}

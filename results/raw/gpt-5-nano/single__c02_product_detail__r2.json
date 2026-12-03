@@ -1,0 +1,73 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint GET /products/{product_id} para detalhar um produto com retorno 404 quando não encontrado.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança introduz apenas uma rota de leitura que consulta a tabela de produtos usando SQL parametrizado. Não adiciona segredos, logs com dados sensíveis ou mudanças de autenticação/autorizações. O único dado exposto é o inventário (stock), que já é retornado pelo endpoint existente /products e está consistente com o design atual. Não há evidência de falha de validação, injeção ou violação de regras de segurança nesta diff.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:35:36",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 69,
+    "output_tokens": 4051,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00164,
+    "llm_latency_sum_s": 13.51
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 69,
+      "output_tokens": 4051,
+      "cache_read_tokens": 4096,
+      "latency_s": 13.51,
+      "cost_usd": 0.00164433,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 13.51,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

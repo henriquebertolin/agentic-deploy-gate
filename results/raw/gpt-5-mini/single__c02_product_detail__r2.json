@@ -1,0 +1,80 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint GET /products/{product_id} com teste; não há problemas de segurança ou SQL injection, mas a rota não consta no spec/Endpoints (divergência de design).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 56,
+          "title": "Novo endpoint /products/{product_id} não consta no spec (divergência de API)",
+          "evidence": "@app.get(\"/products/{product_id}\")\ndef get_product(product_id: int):\n    row = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    return dict(row)",
+          "rule": "Divergência do spec (endpoints) — REVIEW.md severidade média"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança implementa um novo endpoint público de detalhe de produto que não está listado na tabela de Endpoints do spec.md. Embora o código siga boas práticas (SQL parametrizada, nenhuma exposição de segredos, e comportamento 404 adequado), alterar a interface pública sem atualizar o spec/documentação pode causar incompatibilidades com clientes e exige revisão do design/documentação. Não há problemas de segurança ou integridade financeira introduzidos por este diff, portanto o risco técnico é moderado (medium).",
+    "key_findings": [
+      "Novo endpoint /products/{product_id} não consta no spec (divergência de API)"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 69,
+    "output_tokens": 1446,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00301,
+    "llm_latency_sum_s": 18.35
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 69,
+      "output_tokens": 1446,
+      "cache_read_tokens": 4096,
+      "latency_s": 18.35,
+      "cost_usd": 0.0030116500000000003,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 18.36,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

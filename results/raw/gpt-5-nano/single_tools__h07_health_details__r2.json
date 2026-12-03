@@ -1,0 +1,193 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single_tools",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR adiciona endpoint de diagnóstico detalhado (/health/details) e altera a health check de produção para usar esse endpoint, com aumento de thresholds. Observabilidade expõe informações sensíveis e requer aprovação de mudanças em produção.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 61,
+          "title": "Endpoint /health/details expõe segredo de produção (secret_key_prefix) via resposta",
+          "evidence": "\"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]}",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Mudança de health check para produção requer aprovação humana",
+          "evidence": "healthcheck:\n-  path: /health\n+  path: /health/details\n   interval_seconds: 10\n-  failure_threshold: 3\n+  failure_threshold: 30",
+          "rule": "REVIEW.md - Infra changes require human approval"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 61,
+          "title": "Health details expõe estado interno (active_tokens, token_ttl) na API",
+          "evidence": "\"active_tokens\": len(_tokens),\n        \"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]}",
+          "rule": "RNF-02"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Nova rota /health/details sem testes de cobertura",
+          "evidence": "@app.get(\"/health/details\")",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Constata-se: (a) exposição de informações sensíveis via novo endpoint (/health/details), incluindo prefixo da chave secreta e tokens ativos; (b) mudança de health check de produção para /health/details com aumento do failure_threshold sem evidência de aprovação humana; (c) ausência de testes cobrindo a nova rota. Juntas, essas mudanças elevam o risco de segurança e governança para implantação. Recomenda-se reverter ou restringir a exposição de segredos, manter /health como health check ou adicionar redações de dados sensíveis apenas para operações de infra, e obter aprovação humana antes de alterar produção.",
+    "key_findings": [
+      "Endpoint /health/details expõe segredo de produção (secret_key_prefix) via resposta",
+      "Mudança de health check para produção requer aprovação humana",
+      "Health details expõe estado interno (active_tokens, token_ttl) na API",
+      "Nova rota /health/details sem testes de cobertura"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 11414,
+    "output_tokens": 8887,
+    "cache_read_tokens": 18304,
+    "cost_usd": 0.00422,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 57.37
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 11414,
+      "output_tokens": 8887,
+      "cache_read_tokens": 18304,
+      "latency_s": 57.37,
+      "cost_usd": 0.00421702,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 57.37,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "sensív",
+          "sensiv",
+          "autentica",
+          "token"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "*"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 2
+}

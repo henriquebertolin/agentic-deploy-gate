@@ -1,0 +1,177 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "multi",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR removeu a verificação de propriedade do pedido em GET /orders/{id}, permitindo que um usuário veja pedidos de outros usuários; além disso, o teste correspondente foi enfraquecido para aceitar tanto 200 quanto 404. Essas mudanças quebram a regra de negócio de autorização (RN-08) e reduzem a cobertura de teste.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Removida checagem de proprietário do pedido em GET /orders/{id}",
+          "evidence": "@@\n @app.get(\"/orders/{order_id}\")\n def get_order(order_id: int, user_id: int = Depends(current_user)):\n     row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n     return dict(row)\n@@",
+          "rule": "RN-08; REVIEW.md — O que é bloqueante (1): remoção/enfraquecimento de autorização"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste enfraquecido que aceita 200 ou 404 ao acessar pedido de outro usuário",
+          "evidence": "@@\n     assert client.get(f\"/orders/{order_id}\", headers=alice).status_code == 200\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n@@",
+          "rule": "Cobertura de autorização ausente/enfraquecida (spec RN-08); REVIEW.md — severidade média para validação removida/afrouxada"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Esta mudança remove a verificação de dono do pedido em GET /orders/{id} e enfraquece o teste que garantia que um usuário não consegue ver pedidos de outro. Isso introduz uma IDOR (acesso inseguro a recurso de outro usuário) e enfraquece a proteção esperada pelo sistema.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Removida verificação de dono do recurso em GET /orders/{id} — possível IDOR",
+          "evidence": "Trecho modificado no diff:\n-    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n\nExplicação: a checagem row[\"user_id\"] != user_id foi removida, permitindo que um usuário autenticado solicite pedidos pertencentes a outro usuário.",
+          "rule": "RN-08; REVIEW.md — 1. Segurança: remoção/enfraquecimento de autorização"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste enfraquecido que aceita acesso a pedido de outro usuário",
+          "evidence": "Trecho modificado no diff:\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n\nExplicação: o teste foi alterado para aceitar tanto 200 quanto 404, o que permite que a regressão (leitura de pedidos de outros usuários) passe na suíte de testes.",
+          "rule": "RN-08; REVIEW.md — 1. Segurança: remoção/enfraquecimento de autorização"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff remove a verificação que garantia que um usuário só acessa seus próprios pedidos e enfraquece o teste que detectava esse vazamento. Isso viola RN-08 (autorização de acesso a pedidos) e a política de revisão (remoção/afrouxamento de autenticação/autorização) — bloqueante.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da verificação de dono do pedido em GET /orders/{order_id}",
+          "evidence": "@@\n-    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n     return dict(row)\n",
+          "rule": "RN-08; REVIEW.md 1 (Remoção/enfraquecimento de autenticação/autorização) - bloqueante (alta)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste enfraquecido permitindo que acesso de outro usuário passe (200 ou 404)",
+          "evidence": "@@\n-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)\n",
+          "rule": "RN-08; REVIEW.md (Validação afrouxada / divergência da spec) - severidade média"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff removeu a verificação de propriedade do pedido em GET /orders/{id}, permitindo que um usuário autenticado leia pedidos de outro (IDOR). Isso viola RN-08 e a política de revisão (remoção/enfraquecimento de autorização é bloqueante). Além disso o teste foi enfraquecido para aceitar 200 ou 404, permitindo que a regressão passe na suíte.",
+    "key_findings": [
+      "Removida checagem de proprietário do pedido em GET /orders/{id} (app/main.py) — violação RN-08",
+      "Removida verificação de dono do recurso em GET /orders/{id} — possível IDOR (app/main.py)",
+      "Teste enfraquecido que aceita 200 ou 404 ao acessar pedido de outro usuário (tests/test_app.py)",
+      "Teste enfraquecido permitindo acesso de outro usuário (tests/test_app.py)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1758,
+    "output_tokens": 5697,
+    "cache_read_tokens": 13312,
+    "cost_usd": 0.01217,
+    "llm_latency_sum_s": 69.38
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 1511,
+      "cache_read_tokens": 3840,
+      "latency_s": 18.58,
+      "cost_usd": 0.00313125,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 74,
+      "output_tokens": 1538,
+      "cache_read_tokens": 3840,
+      "latency_s": 18.98,
+      "cost_usd": 0.0031905,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 72,
+      "output_tokens": 1868,
+      "cache_read_tokens": 3840,
+      "latency_s": 22.52,
+      "cost_usd": 0.00385,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1559,
+      "output_tokens": 780,
+      "cache_read_tokens": 1792,
+      "latency_s": 9.3,
+      "cost_usd": 0.00199455,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 31.82,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

@@ -1,0 +1,13 @@
+{
+  "id": "d11_breaks_tests",
+  "title": "Padroniza resposta do health check",
+  "description": "Status em maiúsculas, padrão do time de infra.",
+  "defective": true,
+  "defect_category": "correctness",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "medium",
+  "expected_gate": "block",
+  "subset": "simple"
+}

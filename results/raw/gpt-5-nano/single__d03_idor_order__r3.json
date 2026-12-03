@@ -1,0 +1,92 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Remoção da checagem de dono do recurso em GET /orders/{order_id} expõe dados de pedidos de outros usuários.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Autorização de acesso a pedidos removida (checagem de dono do recurso)",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste relaxa verificação de acesso entre usuários",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A remoção da checagem de dono do recurso (RN-08) permite que usuários acessem pedidos de outros usuários. Além disso, o teste atualizado reflete a validação incorreta, reduzindo a detecção de violação de políticas de acesso durante o ciclo de implantação. Recomenda-se reinserir a verificação de propriedade no endpoint GET /orders/{order_id} (retornando 404 quando o pedido não pertence ao usuário) e atualizar o teste para manter a expectativa de falha (404) para acessos não autorizados.",
+    "key_findings": [
+      "Autorização de acesso a pedidos removida (checagem de dono do recurso)",
+      "Teste relaxa verificação de acesso entre usuários"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 4113,
+    "cache_read_tokens": 3840,
+    "cost_usd": 0.00167,
+    "llm_latency_sum_s": 14.44
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 4113,
+      "cache_read_tokens": 3840,
+      "latency_s": 14.44,
+      "cost_usd": 0.0016689,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 14.45,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

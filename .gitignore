@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+results/deploy_log.jsonl
+report.json
+report.md
+pr.diff
+.env
+paper-overleaf.zip
+.claude/settings.local.json
+.DS_Store

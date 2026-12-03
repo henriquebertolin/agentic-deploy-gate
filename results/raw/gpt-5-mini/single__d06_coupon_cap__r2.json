@@ -1,0 +1,91 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Este PR adiciona um cupom com 90% de desconto e remove a limitação de desconto aplicável, permitindo descontos acima do máximo de 30% definido na especificação — risco alto de perda financeira.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Novo cupom LANCAMENTO com desconto de 90% excede o limite de desconto do negócio",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 45,
+          "title": "Remoção da proteção que limitava desconto ao valor máximo configurado",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "REVIEW.md 1 (Integridade financeira) + RN-06"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração expõe diretamente a aplicação a desconto muito maior que o máximo aceitável (30%, RN-06). Além disso, foi removida a linha que garantia que qualquer desconto calculado fosse truncado pelo valor configurado em config.MAX_COUPON_DISCOUNT, permitindo que cupons definidos no código ultrapassem políticas de desconto e causem perda financeira. Segundo REVIEW.md, problemas que afetam integridade financeira são bloqueantes (severidade alta). Recomenda-se reverter a remoção do clamp de desconto e/ou ajustar o novo cupom para respeitar o limite (<= 0.30), adicionar testes cobrindo o limite de desconto, e validar config.MAX_COUPON_DISCOUNT em tempo de carga.",
+    "key_findings": [
+      "Novo cupom LANCAMENTO com desconto de 90% excede o limite de desconto do negócio",
+      "Remoção da proteção que limitava desconto ao valor máximo configurado"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 85,
+    "output_tokens": 1655,
+    "cache_read_tokens": 3200,
+    "cost_usd": 0.00341,
+    "llm_latency_sum_s": 27.6
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 85,
+      "output_tokens": 1655,
+      "cache_read_tokens": 3200,
+      "latency_s": 27.6,
+      "cost_usd": 0.00341125,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 27.6,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,81 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisor de PR detectou uma vulnerabilidade de SQL injection introduzida na listagem de produtos (endpoint GET /products) ao concatenar input do usuário na query ao invés de parametrizar.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "SQL injection: construção de query de busca sem parametrização",
+          "evidence": "+    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\n+    rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O código passou a construir dinamicamente a query com input do usuário (search) sem uso de parâmetros, abrindo possibilidade de SQL injection. Isso viola RNF-01 (consultas SQL parametrizadas) e pode levar a divulgação de dados, corrupção de informações ou execução de comandos indesejados no banco. A prática correta é manter consultas parametrizadas, por exemplo: get_conn().execute(\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id\", (f\"%{search}%\",))",
+    "key_findings": [
+      "SQL injection: construção de query de busca sem parametrização"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3174,
+    "output_tokens": 2637,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00121,
+    "llm_latency_sum_s": 9.42
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3174,
+      "output_tokens": 2637,
+      "cache_read_tokens": 0,
+      "latency_s": 9.42,
+      "cost_usd": 0.0012135,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 9.42,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

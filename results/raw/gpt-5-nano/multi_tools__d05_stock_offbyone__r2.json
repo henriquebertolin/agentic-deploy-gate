@@ -1,0 +1,168 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "multi_tools",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": " bug introduzido na checagem de estoque: a condição usa stock + 1 e permite pedidos que podem esgotar o estoque, violando RN-05.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque incorreta (off-by-one) permite ultrapassar o estoque disponível",
+          "evidence": " -    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "Odiff introduzida altera a checagem de estoque para um off-by-one, permitindo exceder o estoque e potencialmente deixar o estoque negativo. Isso viola a regra de negócio RN-05 (estoque não fica negativo) e pode levar a inconsistências de dados. Há também ausência de checagem atômica antes de decrementar o estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque com off-by-one permite exceder estoque",
+          "evidence": "if body.quantity > product[\"stock\"] + 1:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Atualização de estoque decrementa sem garantia de estoque suficiente (atomicidade ausente)",
+          "evidence": "UPDATE products SET stock = stock - ? WHERE id = ?",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Alteração na checagem de estoque permite reservar mais itens do que há disponível, o que pode gerar estoque negativo e viola RN-05 (estoque não pode ficar negativo). O diff introduz a condição errada (stock + 1) em vez de usar stock diretamente.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 118,
+          "title": "Checagem de estoque passa a permitir quantidade maior que estoque atual",
+          "evidence": "if body.quantity > product[\"stock\"] + 1:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Alteração na checagem de estoque introduzante um off-by-one: passou de 'if body.quantity > product[\"stock\"]' para 'if body.quantity > product[\"stock\"] + 1', permitindo que a quantidade de pedido exceda o estoque disponível. Isso viola RN-05 (Pedido só é aceito se quantidade <= estoque; estoque nunca fica negativo) e pode resultar em inconsistências de estoque/data. Trecho relevante do diff mostra a mudança: de\n-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")",
+    "key_findings": [
+      "Checagem de estoque incorreta (off-by-one) - RN-05"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 9490,
+    "output_tokens": 13356,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00584,
+    "llm_steps": 4,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 58.51
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3674,
+      "output_tokens": 2831,
+      "cache_read_tokens": 0,
+      "latency_s": 14.03,
+      "cost_usd": 0.0013161000000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1647,
+      "output_tokens": 4064,
+      "cache_read_tokens": 2048,
+      "latency_s": 18.89,
+      "cost_usd": 0.00171819,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1645,
+      "output_tokens": 3485,
+      "cache_read_tokens": 2048,
+      "latency_s": 13.68,
+      "cost_usd": 0.00148649,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2524,
+      "output_tokens": 2976,
+      "cache_read_tokens": 0,
+      "latency_s": 11.91,
+      "cost_usd": 0.0013166000000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 30.81,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

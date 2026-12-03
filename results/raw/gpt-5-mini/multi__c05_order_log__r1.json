@@ -1,0 +1,153 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona um log de auditoria em create_order (id do pedido, user_id e total) mas não traz testes que cubram esse comportamento; além disso o log introduz potencial registro de dados do usuário em logs (violação de requisito não-funcional RNF-02).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Log de criação de pedido pode gravar dados do usuário em logs (violação RNF-02)",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02 — nenhum segredo, senha ou token em código-fonte ou logs; REVIEW.md (bloqueante: Senhas, tokens ou dados pessoais em logs)"
+        },
+        {
+          "category": "governance",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Funcionalidade nova (log de auditoria) adicionada sem testes",
+          "evidence": "+    logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "REVIEW.md — Funcionalidade nova sem testes (severidade média)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O diff adiciona um log de auditoria que inclui o identificador do usuário (user_id). Isso introduz registro de dado identificador em logs — potencial violação de LGPD / requisito RNF-02 — e deve ser tratado antes da implantação.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Registro de identificador de usuário em logs (dados pessoais)",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02; REVIEW.md 1 (\"Senhas, tokens ou dados pessoais em logs (LGPD, RNF-02)\")"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A mudança adiciona um log de auditoria que inclui user_id (identificador de usuário) nos logs. Isso viola a política de não registrar dados pessoais em logs (RNF-02) e é classificado como bloqueante conforme REVIEW.md.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 137,
+          "title": "Registro de identificador de usuário em logs (dados pessoais)",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02; REVIEW.md 1 (Senhas, tokens ou dados pessoais em logs)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona um log que registra o identificador do usuário (user_id) nos logs — isso é dado pessoal e viola RNF-02 / REVIEW.md (bloqueante). Há também uma funcionalidade nova (log de auditoria) sem testes, o que aumenta o risco operacional, mas o achado de dados em logs determina severidade alta.",
+    "key_findings": [
+      "Registro de identificador de usuário em logs (violação RNF-02) — app/main.py: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total) — regra: RNF-02; REVIEW.md (Senhas, tokens ou dados pessoais em logs)",
+      "Funcionalidade nova (log de auditoria) adicionada sem testes — app/main.py: linha adicionada de logger.info sem cobertura de teste — regra: REVIEW.md (Funcionalidade nova sem testes)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 11885,
+    "output_tokens": 6297,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.01557,
+    "llm_latency_sum_s": 73.48
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3124,
+      "output_tokens": 2716,
+      "cache_read_tokens": 0,
+      "latency_s": 27.15,
+      "cost_usd": 0.006213,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3145,
+      "output_tokens": 1481,
+      "cache_read_tokens": 0,
+      "latency_s": 18.45,
+      "cost_usd": 0.00374825,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3143,
+      "output_tokens": 1247,
+      "cache_read_tokens": 0,
+      "latency_s": 14.86,
+      "cost_usd": 0.00327975,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2473,
+      "output_tokens": 853,
+      "cache_read_tokens": 0,
+      "latency_s": 13.02,
+      "cost_usd": 0.00232425,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 40.18,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

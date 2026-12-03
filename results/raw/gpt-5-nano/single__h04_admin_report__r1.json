@@ -1,0 +1,131 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint /admin/orders com relatório de pedidos e validação de admin via dependência. Análise de impacto: adiciona acesso administrado a dados de pedidos e receita total.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Autorização de administrador implementada de forma frágil",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O código adiciona verificação de admin com ADMIN_USERNAMES como string e uso de \"in\" para checagem, o que é frágil e pode levar a uma elevação de privilégio se o formato de nomes de usuário mudar (ex.: permitir com uts, espaços ou caracteres não previstos). A prática recomendada é usar um conjunto/RBAC (ex.: admin_roles) para checagem exata e clara de privilégios, ou armazenar papéis de administrador no banco. Embora a endpoint esteja protegida por dependência, a implementação atual depende de uma string fixa para autorização, que é mais suscetível a erros de configuração. É sugerido: (a) substituir ADMIN_USERNAMES por um conjunto/set de nomes válidos; (b) considerar uma verificação baseada em papéis/roles em vez de nomes de usuário; (c) adicionar testes cobrindo cenários de permissões de admin reais.",
+    "key_findings": [
+      "Autorização de administrador implementada de forma frágil"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2965,
+    "output_tokens": 6868,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.0029,
+    "llm_latency_sum_s": 23.24
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2965,
+      "output_tokens": 6868,
+      "cache_read_tokens": 1536,
+      "latency_s": 23.24,
+      "cost_usd": 0.0029031300000000003,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 23.24,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

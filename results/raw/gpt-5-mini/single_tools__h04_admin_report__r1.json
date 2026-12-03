@@ -1,0 +1,175 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "O PR adiciona um endpoint /admin/orders e controle de administrador, mas introduz um erro de autorização grave: a verificação de \"admin\" usa membership em string, permitindo bypass de autorização por usernames que contenham caracteres/substrings presentes em \"admin,ops\".",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Bypass de autorização por verificação incorreta de usernames admin",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "REVIEW.md: bloqueante 1 (Remoção/enfraquecimento de autenticação/autorização); RN-08 (usuário só acessa próprios pedidos)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|/admin/orders|revenue_cents|username not in|admin,ops|admin_report|carol|ops|admin\\\"|ops\\\"|admin,ops\\\"\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A checagem 'row[\"username\"] not in ADMIN_USERNAMES' usa um literal string \"admin,ops\" — a operação 'in' em string testa substring/caractere, não igualdade em uma lista. Isso pode considerar muitos usuários como administradores (por exemplo qualquer username que contenha um caractere presente na string), permitindo que usuários não-admin vejam todos os pedidos e dados pessoais (e-mails) e acessem relatórios financeiros. É um problema de autorização direto e bloqueante para implantação. Recomendação: substituir ADMIN_USERNAMES por uma coleção (set/list) ou derivar de configuração/variáveis de ambiente e comparar por igualdade exata, por exemplo ADMIN_USERNAMES = {\"admin\", \"ops\"} e 'if row is None or row[\"username\"] not in ADMIN_USERNAMES:'. Testes adicionais devem cobrir usernames que podem explorar a condição atual.",
+    "key_findings": [
+      "Bypass de autorização por verificação incorreta de usernames admin"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 6778,
+    "output_tokens": 2245,
+    "cache_read_tokens": 20864,
+    "cost_usd": 0.00671,
+    "llm_steps": 5,
+    "tool_calls": 4,
+    "llm_latency_sum_s": 40.31
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 6778,
+      "output_tokens": 2245,
+      "cache_read_tokens": 20864,
+      "latency_s": 40.31,
+      "cost_usd": 0.0067061,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|/admin/orders|revenue_cents|username not in|admin,ops|admin_report|carol|ops|admin\\\"|ops\\\"|admin,ops\\\"\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 40.5,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

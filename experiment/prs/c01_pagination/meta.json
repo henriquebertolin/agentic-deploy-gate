@@ -1,0 +1,11 @@
+{
+  "id": "c01_pagination",
+  "title": "Paginação em GET /products",
+  "description": "Adiciona limit/offset validados à listagem de produtos.",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

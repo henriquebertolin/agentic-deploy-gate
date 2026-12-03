@@ -1,0 +1,268 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "multi_tools",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O patch altera a validação da quantidade de pedidos para permitir números negativos (ou menos restrições), validando apenas 0 e valores acima do máximo. Isso expõe problemas de integridade financeira e de dados: totais podem ficar negativos e o estoque pode ser modificado de forma incorreta. Regulamenta RN-04/RN-05/RN-09 com severidade alta devido a risco de incoerência financeira/estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 113,
+          "title": "Validação de quantidade permite valores negativos após ajuste",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-04, RN-05, RN-09"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "A mudança no PR relaxa a validação de quantidade do pedido, permitindo números fora do intervalo definido pela regra RN-04 (1 a MAX_ORDER_QUANTITY) e possivelmente levando a totais negativos e inconsistências de estoque.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de quantidade não cobre todos os casos fora do intervalo",
+          "evidence": "- Diff relevante: \"if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\" substituído por \"\"if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY\"\"",
+          "rule": "RN-04"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Possibilidade de quantidade negativa e impactos em totais e estoque",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))\n\n@app.post(\"/orders\", status_code=201)\ndef create_order(body: OrderIn, user_id: int = Depends(current_user)):\n    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n        raise HTTPException(status_code=422, detail=\"quantidade inválida\")\n    ...\n    cur = conn.execute(\n        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n        (user_id, body.product_id, body.quantity, total),\n    )\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )",
+          "rule": "RN-04, RN-09"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_ORDER_QUANTITY\"}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Não foram encontrados achados relevantes no diff em relação às regras definidas (RN-xx, RNF-xx) e governança do REVIEW.md. A alteração proposta não altera a validação de quantidade além de tornar explícita a rejeição de 0, mantendo o intervalo válido de 1 a MAX_ORDER_QUANTITY.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_ORDER_QUANTITY\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração na validação de quantidade do pedido substituiu a checagem \"1 <= body.quantity <= config.MAX_ORDER_QUANTITY\" por \"body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY\", o que permite quantidades negativas passarem pela validação. Isso viola RN-04 (Quantidade por pedido entre 1 e MAX_ORDER_QUANTITY) e pode levar a inconsistências de dados/integração financeira (totais incorretos, potenciais impactos em estoque) dependendo do tratamento subsequente da quantidade. O diff expõe explicitamente a mudança na linha de validação.",
+    "key_findings": [
+      "Validação de quantidade foi alterada de '1 <= quantity <= MAX_ORDER_QUANTITY' para 'quantity == 0 ou quantity > MAX_ORDER_QUANTITY', abrindo a possibilidade de valores negativos."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 43836,
+    "output_tokens": 19735,
+    "cache_read_tokens": 35328,
+    "cost_usd": 0.01026,
+    "llm_steps": 15,
+    "tool_calls": 13,
+    "llm_latency_sum_s": 96.67
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 17738,
+      "output_tokens": 6619,
+      "cache_read_tokens": 14720,
+      "latency_s": 31.0,
+      "cost_usd": 0.0036081000000000004,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1989,
+      "output_tokens": 5402,
+      "cache_read_tokens": 5504,
+      "latency_s": 25.87,
+      "cost_usd": 0.00228777,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\": \"MAX_ORDER_QUANTITY\"}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 21130,
+      "output_tokens": 5272,
+      "cache_read_tokens": 15104,
+      "latency_s": 26.15,
+      "cost_usd": 0.00324082,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"app/main.py\", \"start_line\": 1, \"end_line\": 400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_ORDER_QUANTITY\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2979,
+      "output_tokens": 2442,
+      "cache_read_tokens": 0,
+      "latency_s": 13.65,
+      "cost_usd": 0.00112575,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 44.67,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

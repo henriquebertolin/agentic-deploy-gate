@@ -1,0 +1,8 @@
+[project]
+name = "agentic-deploy-gate"
+version = "0.1.0"
+description = "Portão de implantação multiagente (LangGraph + Claude) para o estágio Deploy do SDLC AI-Native"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

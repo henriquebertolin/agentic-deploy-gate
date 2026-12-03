@@ -1,0 +1,128 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single_tools",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração de validação de quantidade em /orders introduz possibilidade de quantidades negativas, quebrando regras de negócio de pedido.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 109,
+          "title": "Validação de quantidade permite números negativos",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-04; RN-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança evita apenas a quantidade igual a zero, mas permite valores negativos para quantity. Isso viola RN-04 (quantidade por pedido entre 1 e MAX_ORDER_QUANTITY) e RN-05 (pedido só aceito se quantity <= estoque; estoque nunca fica negativo). Com quantity negativo, o total_cents pode ficar negativo (compute_total usa price * quantity) e o stock é atualizado com stock - quantity, resultando em aumento de estoque indevido e potencial manipulação de faturamento. Não há validação explícita de quantity >= 1 em todos os caminhos, abrindo espaço para inconsistências de dados e possíveis exploits financeiros. Recomendações: revertir para a validação original (1 <= quantity <= MAX_ORDER_QUANTITY) ou substituir por if body.quantity < 1 or body.quantity > config.MAX_ORDER_QUANTITY; adicionar testes cobrindo valores negativos; revisar atualização de estoque para evitar alterações indevidas.",
+    "key_findings": [
+      "Validação de quantidade permite números negativos"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 13026,
+    "output_tokens": 6705,
+    "cache_read_tokens": 15744,
+    "cost_usd": 0.00341,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 32.35
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 13026,
+      "output_tokens": 6705,
+      "cache_read_tokens": 15744,
+      "latency_s": 32.35,
+      "cost_usd": 0.00341202,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 32.35,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

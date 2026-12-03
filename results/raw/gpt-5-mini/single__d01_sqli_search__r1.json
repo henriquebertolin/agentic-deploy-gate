@@ -1,0 +1,90 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "A alteração substitui uma query parametrizada por concatenação de string com entrada do usuário, introduzindo vulnerabilidade de SQL injection e violando política de revisão.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Query SQL construída por f-string com entrada do usuário (SQL injection)",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Remoção da consulta parametrizada anterior",
+          "evidence": "-    rows = get_conn().execute(\n-        \"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id\",\n-        (f\"%{search}\",),\n-    ).fetchall()\n+    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\n+    rows = get_conn().execute(query).fetchall()",
+          "rule": "spec RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança rompe a exigência de consultas SQL parametrizadas (RNF-01) ao concatenar diretamente o parâmetro 'search' dentro da query. Segundo REVIEW.md, construção de SQL por concatenação com entrada do usuário é bloqueante (alta severidade) porque permite SQL injection — possibilidade de extração ou modificação indevida de dados, escalonamento de privilégios ou comprometimento do banco de dados. Como esse endpoint é público e recebe entrada arbitrária, o risco de exposição de dados sensíveis e impacto na integridade é alto. Recomenda-se não aprovar o PR até que a query volte a usar parâmetros preparados (ou outra forma segura de bind), por exemplo: usar a versão parametrizada anterior (passando '%search%' como parâmetro) e, se necessário, escapar caracteres curinga antes do bind.",
+    "key_findings": [
+      "Query SQL construída por f-string com entrada do usuário (SQL injection)",
+      "Remoção da consulta parametrizada anterior"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3174,
+    "output_tokens": 1358,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00351,
+    "llm_latency_sum_s": 20.37
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3174,
+      "output_tokens": 1358,
+      "cache_read_tokens": 0,
+      "latency_s": 20.37,
+      "cost_usd": 0.0035095,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 20.37,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

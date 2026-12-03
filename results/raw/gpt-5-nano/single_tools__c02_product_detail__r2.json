@@ -1,0 +1,78 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single_tools",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona o endpoint GET /products/{product_id} para detalhar um produto e teste associado de validação (1 e 404).",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff introduz apenas uma nova rota de leitura de produto com consulta parametrizada e tratamento de não encontrado (SQL com placeholder ?) e retorna 404 quando o produto não existe. O teste verifica o comportamento esperado para ID existente (nome do produto) e não existente (404). Essas mudanças estão em linha com o restante da API (GET /products já existente) e com as regras de negócios que não exigem autenticação para consulta de produtos. Evidência no diff mostra a nova rota e o tratamento 404, bem como o teste correspondente:\n- Adição da rota: @app.get(\"/products/{product_id}\") ... execute(\"SELECT id, name, price_cents, stock FROM products WHERE id = ?\" ...).fetchone() ... raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n- Teste: test_product_detail verifica /products/1 e /products/999 para 404.\n",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:08:16",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 186,
+    "output_tokens": 2491,
+    "cache_read_tokens": 4480,
+    "cost_usd": 0.00103,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 10.49
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 186,
+      "output_tokens": 2491,
+      "cache_read_tokens": 4480,
+      "latency_s": 10.49,
+      "cost_usd": 0.0010281,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 10.5,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

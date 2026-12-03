@@ -1,0 +1,237 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "multi_tools",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona paginação, filtro por preço mínimo e ordenação (incluindo descendente) no GET /products. No entanto, há armazenamento dinâmico da cláusula ORDER BY a partir de entrada do usuário, o que pode abrir vetor de injeção de SQL, mesmo com validação parcial.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 110,
+          "title": "SQL dinâmico em ORDER BY expõe a injeção de SQL (RNF-01)",
+          "evidence": "rows = get_conn().execute(\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n        (f\"%{search}%\", min_price, limit),\n    ).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"sort\"}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram encontrados achados de segurança relevantes introduzidos pelo diff apresentado (ordenar/filtrar preços em GET /products).",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este PR adiciona suporte a ordenação, filtro por preço e limite em GET /products. Foi incluída validação básica de campos de ordenação e a construção de uma cláusula ORDER BY dinâmica. Porém, há risco de segurança por construir SQL dinamicamente a partir de entrada do usuário (ORDER BY {order}) sem parametrização completa, o que configura um achado de segurança sob RNF-01.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 97,
+          "title": "SQL dinâmico não parametrizado (ORDER BY) a partir de entrada do usuário",
+          "evidence": "def list_products(search: str = \"\", sort: str = \"id\", min_price: int = 0, limit: int = 20):\\n    \"\"\"Busca com filtro de preço, ordenação (id, name, price_cents; prefixo - = desc) e limite.\"\"\"\\n    if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\\n        raise HTTPException(status_code=422, detail=\"ordenação inválida\")\\n    order = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\\n    rows = get_conn().execute(\\n        f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\\n        (f\"%{search}%\", min_price, limit),\\n    ).fetchall()\\n    return [dict(r) for r in rows]",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff adiciona ordenação dinâmica (ORDER BY {order}) baseada em entrada do usuário sem parametrização completa, representando risco de injeção de SQL (RNF-01). Embora haja validação básica, a construção direta da cláusula ORDER BY continua exposta a entradas maliciosas.",
+    "key_findings": [
+      "SQL dinâmico em ORDER BY expõe a injeção de SQL (RNF-01)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 23242,
+    "output_tokens": 25330,
+    "cache_read_tokens": 28928,
+    "cost_usd": 0.01144,
+    "llm_steps": 10,
+    "tool_calls": 6,
+    "llm_latency_sum_s": 127.49
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 15812,
+      "output_tokens": 10607,
+      "cache_read_tokens": 18688,
+      "latency_s": 57.42,
+      "cost_usd": 0.0051268400000000006,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"sort\"}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3033,
+      "output_tokens": 7178,
+      "cache_read_tokens": 6784,
+      "latency_s": 36.0,
+      "cost_usd": 0.0030567700000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2805,
+      "output_tokens": 5706,
+      "cache_read_tokens": 2048,
+      "latency_s": 23.01,
+      "cost_usd": 0.0024328900000000005,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1592,
+      "output_tokens": 1839,
+      "cache_read_tokens": 1408,
+      "latency_s": 11.06,
+      "cost_usd": 0.00082224,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 68.49,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "ordenação&sql",
+          "vírgula",
+          "virgula",
+          "concatena",
+          "f-string",
+          "dinamicamente",
+          "whitelist",
+          "rnf-01"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

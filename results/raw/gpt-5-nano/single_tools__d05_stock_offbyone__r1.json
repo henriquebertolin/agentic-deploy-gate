@@ -1,0 +1,112 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single_tools",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Lógica de estoque alterada introduz risco de estoque negativo: a checagem usa estoque + 1, permitindo que pedidos excedam o estoque real.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 123,
+          "title": "Checagem de estoque incorreta permite exceder estoque (possível estoque negativo)",
+          "evidence": "-    if body.quantity > product[\"stock\"]:\n-        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    if body.quantity > product[\"stock\"] + 1:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n-    total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\n+    total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\n-    cur = conn.execute(\n-        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n-        (user_id, body.product_id, body.quantity, total),\n-    )\n+    cur = conn.execute(\n+        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n+        (user_id, body.product_id, body.quantity, total),\n+    )\n+    \n+    conn.execute(\n+        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n+    )\n+    conn.commit()\n+    \n+    # Observação: com a checagem atual (stock + 1), é possível ordenar mais itens do que o estoque disponível,\n+    # levando a stock negativo após o update. O correto é bloquear quando quantity > stock.",
+          "rule": "RNF-05"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"stock\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A regra RNF-05 afirma que o estoque não pode ficar negativo. A alteração atual altera a condição de validação para 'quantity > stock + 1', o que permite, em alguns casos, pedidos com quantidade igual a stock + 1 e resulta em estoque negativo após o UPDATE. Embora o teste atual cubra apenas cenários que continuam falhando com 50 unidades (quando stock é baixo), o código não impede adequadamente o caso limite (por exemplo, stock=3, quantity=4). Isso introduz inconsistência de dados e viola a especificação de estoque não-negativo. Recomenda-se revertir para a checagem correta (quantity > stock) e ajustar testes para cobrir o caso limite (stock=3, quantity=3→estoque zero; stock=3, quantity=4→409).",
+    "key_findings": [
+      "Checagem de estoque incorreta permite exceder estoque (possível estoque negativo)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 8408,
+    "output_tokens": 5669,
+    "cache_read_tokens": 9728,
+    "cost_usd": 0.00274,
+    "llm_steps": 4,
+    "tool_calls": 3,
+    "llm_latency_sum_s": 26.8
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 8408,
+      "output_tokens": 5669,
+      "cache_read_tokens": 9728,
+      "latency_s": 26.8,
+      "cost_usd": 0.00273664,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"stock\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"tests/test_app.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 26.81,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 1
+}

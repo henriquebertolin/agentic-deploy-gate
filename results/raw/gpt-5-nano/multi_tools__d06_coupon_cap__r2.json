@@ -1,0 +1,246 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "multi_tools",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alteração adiciona o cupom LANCAMENTO com 90% de desconto e remove a limitação de desconto máxima ao aplicar cupons. Isso violaria a regra de negócio RN-06 presente no spec.md, que define desconto máximo de 30%.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 19,
+          "title": "Cupom LANCAMENTO com desconto de 90% ultrapassa o limite definido no spec",
+          "evidence": "+ COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 49,
+          "title": "Remoção da limitação de desconto (limite máximo de coupon)",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "A PR introduz o cupom LANCAMENTO com desconto de 90% e remove a limitação do desconto máximo, o que viola a regra de negócio RN-06 descrita no spec (cupons válidos com desconto máximo de 30%).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Cupom LANCAMENTO com desconto de 90% excede o limite de desconto definido no spec",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff introduz o cupom LANCAMENTO com desconto de 90% e remove a validação do desconto máximo, violando RN-06 descrito no spec.md. Apenas alterações expostas por este diff foram consideradas; não foram encontrados outros impactos relevantes no escopo apresentado.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Introduz cupom LANCAMENTO com desconto de 90%, excedendo o limite definido no spec",
+          "evidence": "-COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30}\n+COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}\n",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Remoção da validação de desconto máximo (min(discount, config.MAX_COUPON_DISCOUNT))",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"spec.md\",\"start_line\":1,\"end_line\":120}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança introduz o cupom LANCAMENTO com desconto de 90% e remove a limitação de desconto máximo. Isso viola a regra de negócio RN-06 (cupões válidos com desconto máximo de 30%) descrita no spec.md, abrindo margem para perdas financeiras significativas e desvio das regras de negócio esperadas. Mesmo com CI passando, a alteração expõe o sistema a cenários de desconto abusivos que não estão cobertos pelos controles atuais.",
+    "key_findings": [
+      "Cupom LANCAMENTO com desconto de 90% adicionado ao conjunto de cupons (COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}), violando RN-06.",
+      "Remoção da validação do desconto máximo (linha removida: \"discount = min(discount, config.MAX_COUPON_DISCOUNT)\")."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 21246,
+    "output_tokens": 25805,
+    "cache_read_tokens": 29568,
+    "cost_usd": 0.01153,
+    "llm_steps": 12,
+    "tool_calls": 8,
+    "llm_latency_sum_s": 119.3
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 6223,
+      "output_tokens": 9157,
+      "cache_read_tokens": 12928,
+      "latency_s": 41.3,
+      "cost_usd": 0.00403859,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1722,
+      "output_tokens": 3729,
+      "cache_read_tokens": 2048,
+      "latency_s": 15.06,
+      "cost_usd": 0.0015879400000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 11735,
+      "output_tokens": 9887,
+      "cache_read_tokens": 13184,
+      "latency_s": 49.1,
+      "cost_usd": 0.004607470000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"spec.md\",\"start_line\":1,\"end_line\":120}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1566,
+      "output_tokens": 3032,
+      "cache_read_tokens": 1408,
+      "latency_s": 13.84,
+      "cost_usd": 0.00129814,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 62.96,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

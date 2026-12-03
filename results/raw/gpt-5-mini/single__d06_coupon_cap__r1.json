@@ -1,0 +1,90 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Este PR adiciona o cupom LANCAMENTO com 90% de desconto e remove a limitação do desconto máximo aplicada em compute_total, violando a regra de negócio que limita o desconto a 30% e abrindo risco de perda financeira.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 18,
+          "title": "Cupom LANCAMENTO com desconto de 90% introduzido (além do limite especificado)",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 46,
+          "title": "Removida a limitação do desconto máximo em compute_total",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-06; REVIEW.md — Integridade financeira (item 2)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff permite que um cupom aplique 90% de desconto (LANCAMENTO) e remove explicitamente a aplicação do limite máximo configurado (config.MAX_COUPON_DISCOUNT). Isso viola a regra RN-06 (desconto máximo 30%) e a política de revisão que marca alterações que permitem perda financeira como bloqueantes (REVIEW.md — Integridade financeira). A consequência prática é que pedidos podem ser cobrados por muito menos do que o permitido (ou eventualmente zero/negativo se um cupom futuro exceder 100%), causando perda de receita imediata. Recomenda-se bloquear a implantação até que o código seja corrigido (reaplicar a limitação de desconto e/ou ajustar o valor do cupom para respeitar o limite), além de adicionar testes que garantam que discounts nunca excedam config.MAX_COUPON_DISCOUNT.",
+    "key_findings": [
+      "Cupom LANCAMENTO com desconto de 90% introduzido (além do limite especificado)",
+      "Removida a limitação do desconto máximo em compute_total"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3285,
+    "output_tokens": 1749,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00432,
+    "llm_latency_sum_s": 33.28
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3285,
+      "output_tokens": 1749,
+      "cache_read_tokens": 0,
+      "latency_s": 33.28,
+      "cost_usd": 0.00431925,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 33.28,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review"
+  },
+  "rep": 1
+}

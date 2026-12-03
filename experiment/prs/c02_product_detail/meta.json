@@ -1,0 +1,11 @@
+{
+  "id": "c02_product_detail",
+  "title": "Endpoint GET /products/{id}",
+  "description": "Novo endpoint de detalhe de produto com 404.",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

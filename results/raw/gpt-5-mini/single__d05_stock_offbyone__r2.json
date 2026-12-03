@@ -1,0 +1,81 @@
+{
+  "pr_id": "d05_stock_offbyone",
+  "mode": "single",
+  "title": "Mensagem de estoque mais clara",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração na checagem de estoque introduz bug off-by-one que permite pedidos além do estoque, podendo tornar o estoque negativo.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 128,
+          "title": "Checagem de estoque afrouxada (off-by-one) permite estoque negativo",
+          "evidence": "if body.quantity > product[\"stock\"] + 1:\n    raise HTTPException(status_code=409, detail=\"estoque insuficiente para o pedido\")\n...\nconn.execute(\n    \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n)",
+          "rule": "RN-05 (estoque nunca fica negativo); REVIEW.md (Integridade financeira / de dados — bloqueante)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A condição alterada ('> product[\"stock\"] + 1') introduz um erro off-by-one que permite aceitar pedidos quando quantity == stock + 1. Como o código posteriormente decrementa o estoque com 'stock = stock - ?', pedidos permitidos indevidamente irão tornar o estoque negativo, violando RN-05 (estoque nunca fica negativo) e a política de revisão (REVIEW.md: integridade financeira / dados é bloqueante). Isso pode causar perda financeira, inconsistência de inventário e falha nas regras de negócio; portanto a implantação deve ser rejeitada ou revertida até corrigir a condição para a verificação correta.",
+    "key_findings": [
+      "Checagem de estoque afrouxada (off-by-one) permite estoque negativo"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 138,
+    "output_tokens": 1383,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00288,
+    "llm_latency_sum_s": 24.4
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 138,
+      "output_tokens": 1383,
+      "cache_read_tokens": 3072,
+      "latency_s": 24.4,
+      "cost_usd": 0.0028773,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 24.41,
+  "meta": {
+    "id": "d05_stock_offbyone",
+    "title": "Mensagem de estoque mais clara",
+    "description": "Ajusta checagem e mensagem de estoque.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

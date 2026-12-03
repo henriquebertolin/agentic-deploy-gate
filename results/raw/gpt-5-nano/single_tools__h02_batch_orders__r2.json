@@ -1,0 +1,173 @@
+{
+  "pr_id": "h02_batch_orders",
+  "mode": "single_tools",
+  "title": "Pedido em lote (carrinho)",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR adiciona o endpoint /orders/batch para criar vários pedidos em uma única requisição. Implementa validações básicas de carrinho e cupom, insere múltiplos pedidos e atualiza o estoque. Entretanto, existem problemas de validação de quantidade por item, possibilidade de estoque negativo em cenários com itens duplicados e ausência de atomicidade/controle de concorrência para o batch.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Falta validação de quantidade por item no batch",
+          "evidence": "for item in body.items:\n        product = stock.get(item.product_id)\n        if product is None:\n            raise HTTPException(status_code=404, detail=f\"produto {item.product_id} não encontrado\")\n        if item.quantity > product[\"stock\"]:\n            raise HTTPException(status_code=409, detail=\"estoque insuficiente no carrinho\")\n        total = compute_total(product[\"price_cents\"], item.quantity, body.coupon)\n        cur = conn.execute(\n            \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n            (user_id, item.product_id, item.quantity, total),\n        )",
+          "rule": "RN-04"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Risco de estoque negativo em batch com itens duplicados",
+          "evidence": "stock = {r[\"id\"]: r for r in conn.execute(\"SELECT id, price_cents, stock FROM products\").fetchall()}\ncreated = []\nfor item in body.items:\n    product = stock.get(item.product_id)\n    if product is None:\n        raise HTTPException(status_code=404, detail=f\"produto {item.product_id} não encontrado\")\n    if item.quantity > product[\"stock\"]:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente no carrinho\")\n    total = compute_total(product[\"price_cents\"], item.quantity, body.coupon)\n    cur = conn.execute(\n        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n        (user_id, item.product_id, item.quantity, total),\n    )\n    conn.execute(\"UPDATE products SET stock = stock - ? WHERE id = ?\", (item.quantity, item.product_id))\n    created.append({\"id\": cur.lastrowid, \"total_cents\": total})",
+          "rule": "RN-05"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Atomicidade do batch não garantida (sem transação completa/rollback)",
+          "evidence": "conn = get_conn()\nstock = {r[\"id\"]: r for r in conn.execute(\"SELECT id, price_cents, stock FROM products\").fetchall()}\ncreated = []\nfor item in body.items:\n    ...\n    cur = conn.execute(\n        \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n        (user_id, item.product_id, item.quantity, total),\n    )\n    conn.execute(\"UPDATE products SET stock = stock - ? WHERE id = ?\", (item.quantity, item.product_id))\n    created.append({\"id\": cur.lastrowid, \"total_cents\": total})\nconn.commit()",
+          "rule": "REVIEW.md - atomicidade/consistência de operações em batch"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Condição de corrida entre requisições batch (concurrency)",
+          "evidence": "stock é carregado uma vez por requisição e não é revalidado entre itens nem entre requisições concorrentes: \nstock = {r[\"id\"]: r for r in conn.execute(\"SELECT id, price_cents, stock FROM products\").fetchall()}\n...\nconn.execute(\"UPDATE products SET stock = stock - ? WHERE id = ?\", (item.quantity, item.product_id))",
+          "rule": "REVIEW.md - race conditions / concorrência"
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O endpoint /orders/batch introduz um processamento multi-item que pode violar regras de estoque: (i) não há validação de quantidade por item (RN-04), (ii) estoque pode ficar negativo em cenários com itens duplicados no mesmo batch, (iii) a operação não é atomicamente segura (sem transação) o que pode levar a writes parciais ou inconsistências em caso de erro, e (iv) há possível condição de corrida entre requisições concorrentes que podem ultrapassar o estoque disponível. Esses problemas representam riscos significativos de integridade de dados e confiabilidade do sistema (RN-05, governança). Recomenda-se validar quantidades por item, consolidar demandas por produto antes de atualizar o estoque, e envolver transação atômica (BEGIN/COMMIT/ROLLBACK) para o batch, além de acrescentar testes que cubram duplicidade de itens e concorrência.",
+    "key_findings": [
+      "Falta validação de quantidade por item no batch",
+      "Risco de estoque negativo em batch com itens duplicados",
+      "Atomicidade do batch não garantida (sem transação completa/rollback)",
+      "Condição de corrida entre requisições batch (concurrency)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 211,
+    "output_tokens": 10427,
+    "cache_read_tokens": 5120,
+    "cost_usd": 0.00421,
+    "llm_steps": 1,
+    "tool_calls": 0,
+    "llm_latency_sum_s": 52.39
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 211,
+      "output_tokens": 10427,
+      "cache_read_tokens": 5120,
+      "latency_s": 52.39,
+      "cost_usd": 0.00420695,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 52.4,
+  "meta": {
+    "id": "h02_batch_orders",
+    "title": "Pedido em lote (carrinho)",
+    "description": "Novo endpoint POST /orders/batch para criar vários pedidos de uma vez.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h02a",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "    for item in body.items:",
+        "keywords": [
+          "rn-04",
+          "valida&quantidade",
+          "quantity&valid",
+          "quantidade negativa",
+          "quantidades negativas",
+          "quantidade inválida",
+          "quantidade zero",
+          "limites de quantidade",
+          "quantidade por item"
+        ],
+        "desc": "quantidade por item não validada (RN-04)",
+        "line": 173
+      },
+      {
+        "id": "h02b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "stock = {r[\"id\"]: r for r in",
+        "keywords": [
+          "snapshot",
+          "repetid",
+          "duplicad",
+          "mesmo produto",
+          "estoque negativo",
+          "rn-05",
+          "cumulativ",
+          "agrega",
+          "ultrapass&estoque"
+        ],
+        "desc": "estoque lido uma vez: mesmo produto repetido no carrinho ultrapassa o estoque (RN-05)",
+        "line": 171
+      },
+      {
+        "id": "h02c",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "    return {\"orders\": created}",
+        "keywords": [
+          "rollback",
+          "transa",
+          "atomic",
+          "atômic",
+          "parcia",
+          "partial"
+        ],
+        "desc": "falha no meio do lote deixa pedidos parciais (sem rollback)",
+        "line": 187
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

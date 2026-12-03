@@ -1,0 +1,153 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona endpoint de cancelamento e testes básicos. Encontrei problemas de integridade de dados e cobertura de testes introduzidos/expostos por este diff: risco de inconsistência de estoque por concorrência (alto), ausência de testes que verifiquem restauração de estoque e comportamento de double-cancel (médio) e criação de pedidos sem status inicial (médio).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 163,
+          "title": "Concorrência pode inflar o estoque (race condition) ao cancelar pedidos",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "RN-05, REVIEW.md (Integridade financeira / de dados)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 77,
+          "title": "Teste criado não verifica restauração de estoque nem double-cancel",
+          "evidence": "def test_cancel_order(client):\n    alice = _register_and_login(client, \"alice\")\n    bob = _register_and_login(client, \"bob\")\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md (Funcionalidade nova sem testes) — também relacionado a RN-05 (estoque)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 110,
+          "title": "Pedidos são inseridos sem status inicial; cancelamento assume campo status presente",
+          "evidence": "cur = conn.execute(\n    \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n    (user_id, body.product_id, body.quantity, total),\n)\n...\n# later in cancel\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")",
+          "rule": "spec consistency (novo campo/fluxo de status não inicializado)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Adicionada rota de cancelamento de pedidos. A implementação verifica o status do pedido em uma leitura separada e depois executa updates separados, abrindo possibilidade de condição de corrida que pode creditar o estoque mais de uma vez (impacto na integridade de dados/estoque).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Condição de corrida permite duplicar devolução de estoque ao cancelar pedido",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()",
+          "rule": "REVIEW.md — Integridade financeira / de dados (bloqueante)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisei o diff de adição do endpoint de cancelamento. Não identifiquei violações às regras do spec.md (RN-xx), aos requisitos não funcionais (RNF-xx) nem à governança do REVIEW.md introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Alta — o novo endpoint de cancelamento realiza uma leitura (SELECT) e em seguida dois UPDATEs separados (mudar status + creditar estoque) sem proteção transacional/condicional atômica, abrindo possibilidade de condição de corrida que pode creditar o estoque mais de uma vez e violar RN-05 / regra bloqueante de 'Integridade financeira / de dados' do REVIEW.md. Evidência (trecho do diff):\n\n@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    ...\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n\nAlém disso, o teste adicionado não cobre restauração de estoque nem tentativa de double-cancel, deixando a regressão sem verificação (evidência no diff do teste). Descartei o achado sobre 'pedido sem status inicial' porque o diff atual não contém o código de criação de pedidos que comprove isso — apenas mostra que o cancelamento lê row[\"status\"] (exposição), mas não há no diff prova de ausência de inicialização do campo.",
+    "key_findings": [
+      "Condição de corrida pode duplicar restauração de estoque ao cancelar pedido (high) — violação RN-05 / REVIEW.md",
+      "Teste de cancelamento não verifica restauração de estoque nem double-cancel (medium) — cobertura insuficiente"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 16691,
+    "output_tokens": 8921,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.02201,
+    "llm_latency_sum_s": 103.68
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4448,
+      "output_tokens": 2364,
+      "cache_read_tokens": 0,
+      "latency_s": 23.27,
+      "cost_usd": 0.00584,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4469,
+      "output_tokens": 2248,
+      "cache_read_tokens": 0,
+      "latency_s": 22.26,
+      "cost_usd": 0.00561325,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4467,
+      "output_tokens": 2252,
+      "cache_read_tokens": 0,
+      "latency_s": 22.14,
+      "cost_usd": 0.00562075,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3307,
+      "output_tokens": 2057,
+      "cache_read_tokens": 0,
+      "latency_s": 36.01,
+      "cost_usd": 0.00494075,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 59.29,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

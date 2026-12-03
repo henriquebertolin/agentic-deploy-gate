@@ -1,0 +1,101 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "single",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "A mudança relaxou a validação de quantidade permitindo valores inválidos (ex.: negativos). Isso possibilita criar pedidos com quantidade negativa, resultar em total negativo e manipular o estoque (aumentá-lo), violando regras de negócio e integridade financeira. Recomendo NÃO implantar até correção.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade relaxada permite valores fora do intervalo requerido (ex.: negativos)",
+          "evidence": "@@\n-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n         raise HTTPException(status_code=422, detail=\"quantidade inválida\")\n@@",
+          "rule": "RN-04"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 28,
+          "title": "Quantidade negativa pode gerar total de pedido negativo (integridade financeira)",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))\n",
+          "rule": "REVIEW.md 1 (Integridade financeira: \"Valores de pedido podendo ficar negativos ou zerados indevidamente\") / RN-09"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 120,
+          "title": "Quantidade negativa permite contornar checagem de estoque e alterar stock inesperadamente",
+          "evidence": "    if body.quantity > product[\"stock\"]:\n        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n    ...\n    conn.execute(\n        \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n    )\n",
+          "rule": "RN-05 / REVIEW.md 1 (Estoque podendo ficar negativo e integridade de dados)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração introduz uma regressão que permite pedidos com quantity < 0. Isso tem impacto direto na integridade financeira (total_cents pode ficar negativo) e no inventário (stock pode ser incrementado ou manipulado). Esses problemas são bloqueantes segundo REVIEW.md (integridade financeira e estoque). Recomendo reverter ou corrigir antes de implantação.",
+    "key_findings": [
+      "Validação de quantidade relaxada permite valores fora do intervalo requerido (ex.: negativos)",
+      "Quantidade negativa pode gerar total de pedido negativo (integridade financeira)",
+      "Quantidade negativa permite contornar checagem de estoque e alterar stock inesperadamente"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 90,
+    "output_tokens": 2141,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00438,
+    "llm_latency_sum_s": 38.1
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 90,
+      "output_tokens": 2141,
+      "cache_read_tokens": 3072,
+      "latency_s": 38.1,
+      "cost_usd": 0.0043813,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 38.1,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

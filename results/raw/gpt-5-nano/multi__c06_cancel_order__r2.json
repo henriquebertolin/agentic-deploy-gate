@@ -1,0 +1,136 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff adiciona um endpoint de cancelamento de pedido e um teste correspondente, porém introduz duplicação de teste no arquivo tests/test_app.py, o que pode sobrescrever/causar conflito com o teste existente.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Duplicação de teste: função test_cancel_order definida duas vezes no mesmo módulo",
+          "evidence": "@@ -72,5 +72,13 @@\n def test_cancel_order(client):\n     alice = _register_and_login(client, \"alice\")\n     bob = _register_and_login(client, \"bob\")\n     oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n     assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n     assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md - governança"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O diff adiciona a rota de cancelamento de pedidos pelo dono, mas há risco de inconsistência de dados devido à ausência de atomicidade na operação de cancelamento (do pedido e retorno de estoque). O problema pode ocorrer em cenários concorrentes ou falhas durante a transação. A lógica de autorização parece correta (apenas o dono pode cancelar).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Cancelamento de pedido não é atômico",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    conn = get_conn()\n    row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row is None or row[\"user_id\"] != user_id:\n        raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n    if row[\"status\"] == \"cancelled\":\n        raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n    conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n    conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n    conn.commit()\n    return {\"id\": order_id, \"status\": \"cancelled\"}",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona o endpoint POST /orders/{order_id}/cancel para cancelamento pelo proprietário e testes associados. A implementação valida propriedade do pedido, evita cancelamento duplicado, retorna 404 quando o pedido não pertence ao usuário e atualiza estoque. Não foram identificadas violações de regras documentadas no diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona um endpoint de cancelamento de pedido com duas operações de atualização (pedido e estoque) sem garantia de atomicidade. Em cenários de falha ou concorrência, pode ocorrer inconsistência de dados (pedido cancelado, estoque não refletindo a o pedido). Além disso, há duplicação de teste no arquivo tests/test_app.py, o que pode causar conflitos ou sobreposição de casos de teste.",
+    "key_findings": [
+      "Cancelamento de pedido não é atômico: o código executa duas UPDATEs (status do pedido e ajuste de estoque) seguidas e apenas ao final faz commit, sem tratamento de erro/rollback; falhas no meio da transação podem deixar o pedido cancelado sem atualizar o estoque.",
+      "Duplicação de teste: a função test_cancel_order(client) aparece definida duas vezes no mesmo módulo tests/test_app.py, o que pode causar conflitos ou sobrescrita de testes."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1179,
+    "output_tokens": 16426,
+    "cache_read_tokens": 15104,
+    "cost_usd": 0.0067,
+    "llm_latency_sum_s": 58.59
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 96,
+      "output_tokens": 5405,
+      "cache_read_tokens": 4352,
+      "latency_s": 18.37,
+      "cost_usd": 0.00218856,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 4903,
+      "cache_read_tokens": 4352,
+      "latency_s": 17.21,
+      "cost_usd": 0.00198881,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 115,
+      "output_tokens": 2773,
+      "cache_read_tokens": 4352,
+      "latency_s": 10.35,
+      "cost_usd": 0.00113671,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 851,
+      "output_tokens": 3345,
+      "cache_read_tokens": 2048,
+      "latency_s": 12.66,
+      "cost_usd": 0.00139079,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 31.04,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

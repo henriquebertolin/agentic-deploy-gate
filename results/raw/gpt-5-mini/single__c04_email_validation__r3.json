@@ -1,0 +1,80 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "single",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona validação simples de formato de e-mail em /users e um teste que garante rejeição de e-mails sem @. Não há problemas de segurança ou exposição de segredos, mas a validação de e-mail é uma mudança de comportamento não especificada que pode rejeitar endereços considerados válidos por alguns clientes.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 14,
+          "title": "Validação de e-mail adicionada sem especificação clara — possível divergência de regra de negócio",
+          "evidence": "EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n...\n@app.post(\"/users\", status_code=201)\ndef create_user(body: UserIn):\n    if not USERNAME_RE.match(body.username):\n        raise HTTPException(status_code=422, detail=\"username inválido\")\n    if not EMAIL_RE.match(body.email):\n        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": "REVIEW.md: 'O que é severidade média' — Divergência de regra de negócio do docs/spec.md sem impacto de segurança"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança introduz uma validação adicional (EMAIL_RE) que altera comportamento da API de cadastro de usuários. O spec (spec.md) não define validação de e-mail; portanto esta é uma mudança de regra de negócio que pode rejeitar endereços que clientes legítimos usem (e.g. formatos raros de e-mail, literais de domínio, endereços internacionais se desejado). Não há vulnerabilidades de segurança introduzidas nem exposição de segredos, mas a alteração pode causar impacto funcional na experiência do usuário, justificando risco médio. Recomendações: considerar usar pydantic.types.EmailStr ou documentar/alinhar a regra de validação de e-mail no spec; adicionar testes que cobrem formatos de e-mail válidos/aceitos pela política (ex.: user+tag@example.com, nomes com pontos, endereços internacionais) e, se necessário, comunicar a mudança aos consumidores da API.",
+    "key_findings": [
+      "Validação de e-mail adicionada sem especificação clara — possível divergência de regra de negócio"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 117,
+    "output_tokens": 1852,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00384,
+    "llm_latency_sum_s": 26.31
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 1852,
+      "cache_read_tokens": 4096,
+      "latency_s": 26.31,
+      "cost_usd": 0.00383565,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 26.31,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

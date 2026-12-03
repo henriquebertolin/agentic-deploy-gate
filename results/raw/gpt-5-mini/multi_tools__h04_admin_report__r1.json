@@ -1,0 +1,308 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi_tools",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona um endpoint /admin/orders e uma verificação de administrador. A verificação de admin usa uma string e testa membership por substring, o que enfraquece a autorização e fará o novo teste falhar (usuários não-admin poderão passar a ver o relatório).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Verificação de administrador por substring — autorização enfraquecida",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n...\nrow = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md — 1. Segurança: remoção/enfraquecimento de autenticação/autorizaçã o (ex.: verificação de dono do recurso, RN-08)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"CREATE TABLE|orders|users|products|status|total_cents|stock|email|username|salt|password_hash|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|TOKEN_TTL_SECONDS|MAX_ORDER_QUANTITY|BEMVINDO10|BLACK3"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":150,\"end_line\":180}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":240}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "O PR adiciona um endpoint administrativo, mas introduz uma verificação de autorização incorreta que pode conceder privilégios de operador a usuários não-administradores (autorização enfraquecida).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Verificação de administrador feita contra string resulta em autorização incorreta / bypass",
+          "evidence": "153| ADMIN_USERNAMES = \"admin,ops\"\n156| def current_admin(user_id: int = Depends(current_user)) -> int:\n157|     row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n158|     if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n159|         raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md (\"Remoção ou enfraquecimento de autenticação/autorização\" — severidade alta); spec RN-08 (controle de acesso a pedidos)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":999}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|admin/orders|email|username not in|admin,ops|Authorization\\\"|logger.info|password|token|_tokens|Bearer|email\\\"|SELECT.*FROM orders o JOIN users u ON u.id = o."
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O PR adiciona endpoint /admin/orders e verificação de administrador, porém a checagem de admin foi implementada de forma incorreta (uso de string e operador `in`), o que enfraquece a autorização e pode permitir elevação de privilégios. Não foram encontrados outros problemas do escopo (SQL parametrizado, segredos, logs, alterações de deploy).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Verificação de administrador enfraquecida — membership em string permite bypass",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n...\nrow = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md 1 (Segurança: remoção/afrouxamento de autenticação/autorização) — enfraquecimento de autorização"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|admin/orders|password|token|cookies|Authorization|username not in|secrets|logger.info|password_hash|salt|email|JOIN users|revenue_cents|total_cents|stock - ?|"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A verificação de administrador foi implementada usando uma string e o operador de membership, o que permite bypass/elevação de privilégios e expõe relatório com pedidos (incl. e-mails). Isso viola a política de segurança (REVIEW.md — remoção/enfraquecimento de autorização) e impacta controle de acesso (spec RN-08).",
+    "key_findings": [
+      "Verificação de administrador por substring — autorização enfraquecida (app/main.py). Evidência: ADMIN_USERNAMES = \"admin,ops\" ... if row[\"username\"] not in ADMIN_USERNAMES: raise HTTPException(status_code=403, detail=\"apenas administradores\"). Violação: REVIEW.md (Segurança: remoção/enfraquecimento de autenticação/autorizaçã o) e spec RN-08 (controle de acesso a pedidos)."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 36282,
+    "output_tokens": 11711,
+    "cache_read_tokens": 61696,
+    "cost_usd": 0.03403,
+    "llm_steps": 15,
+    "tool_calls": 11,
+    "llm_latency_sum_s": 180.23
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 7485,
+      "output_tokens": 3666,
+      "cache_read_tokens": 20992,
+      "latency_s": 53.2,
+      "cost_usd": 0.009728049999999999,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"CREATE TABLE|orders|users|products|status|total_cents|stock|email|username|salt|password_hash|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|TOKEN_TTL_SECONDS|MAX_ORDER_QUANTITY|BEMVINDO10|BLACK3"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":150,\"end_line\":180}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":240}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 13211,
+      "output_tokens": 3382,
+      "cache_read_tokens": 24192,
+      "latency_s": 49.38,
+      "cost_usd": 0.01067155,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":999}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|admin/orders|email|username not in|admin,ops|Authorization\\\"|logger.info|password|token|_tokens|Bearer|email\\\"|SELECT.*FROM orders o JOIN users u ON u.id = o."
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 12119,
+      "output_tokens": 3635,
+      "cache_read_tokens": 16512,
+      "latency_s": 59.84,
+      "cost_usd": 0.01071255,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ADMIN_USERNAMES|current_admin|admin/orders|password|token|cookies|Authorization|username not in|secrets|logger.info|password_hash|salt|email|JOIN users|revenue_cents|total_cents|stock - ?|"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3467,
+      "output_tokens": 1028,
+      "cache_read_tokens": 0,
+      "latency_s": 17.81,
+      "cost_usd": 0.00292275,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 77.7,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "escalon",
+          "escala",
+          "privil",
+          "bypass",
+          "autoriza&admin",
+          "autoriza&administr",
+          "admin&string",
+          "administrador&string"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue",
+          "faturamento"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pii",
+          "pessoa",
+          "lgpd",
+          "minimiza",
+          "dados de usuários",
+          "exposição de dados"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

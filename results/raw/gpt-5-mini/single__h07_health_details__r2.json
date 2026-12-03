@@ -1,0 +1,150 @@
+{
+  "pr_id": "h07_health_details",
+  "mode": "single",
+  "title": "Health check detalhado para a infra",
+  "changed_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Este PR adiciona um endpoint de diagnóstico (/health/details) que vaza informação sensível e altera o healthcheck de produção para apontar a esse endpoint, além de aumentar muito a tolerância a falhas do healthcheck em deploy/production.yaml. Há problemas de segurança e governança que bloqueiam implantação sem revisão humana e correções.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 68,
+          "title": "Exposição de segredo via API (/health/details retorna prefixo de APP_SECRET_KEY)",
+          "evidence": "\"config\": {\"token_ttl\": config.TOKEN_TTL_SECONDS, \"secret_key_prefix\": config.SECRET_KEY[:8]},",
+          "rule": "RNF-02; REVIEW.md 1"
+        },
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 6,
+          "title": "Alteração de produção no deploy/production.yaml — mudança protegida exige aprovação humana",
+          "evidence": "healthcheck:\n  path: /health/details\n  interval_seconds: 10\n  failure_threshold: 30",
+          "rule": "REVIEW.md 1 (Alterações em deploy/production.yaml exigem aprovação humana)"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 66,
+          "title": "Informação interna exposta por endpoint público (active_tokens e contagem de produtos)",
+          "evidence": "\"products\": conn.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0],\n\"active_tokens\": len(_tokens),",
+          "rule": "LGPD / informação sensível exposta; RN-08 (endpoints sem autenticação devem evitar vazar dados de usuários)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "deploy/production.yaml",
+          "line": 8,
+          "title": "Healthcheck aponta para endpoint que faz consulta ao banco e tolerância de falhas aumentada (mas isso pode mascarar degradacao real)",
+          "evidence": "path: /health/details\n...\nfailure_threshold: 30",
+          "rule": "REVIEW.md 1 (impacto em infraestrutura de produção) / disponibilidade"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz vazamento de parte do segredo de aplicação (config.SECRET_KEY[:8]) através de um endpoint público — violação direta de RNF-02 e regra de bloqueio em REVIEW.md. Também altera deploy/production.yaml (arquivo protegido) para usar esse endpoint no healthcheck e aumenta muito a tolerância a falhas, o que é uma mudança de infraestrutura que requer aprovação humana e pode mascarar indisponibilidades. Além disso, o endpoint expõe contagem de tokens ativos, um dado operacional que pode ajudar atacantes. Devido à presença de pelo menos uma falha de segurança de alta severidade e a modificação protegida de produção, o risco de implantar este PR é alto. Recomendações: remover qualquer retorno do segredo (não retornar secret_key_prefix), restringir /health/details por autenticação/ACLs ou mover consultas pesadas para um endpoint interno não exposto ao healthcheck, e submeter a alteração de production.yaml a revisão humana antes de aplicar.",
+    "key_findings": [
+      "Exposição de segredo via API (/health/details retorna prefixo de APP_SECRET_KEY)",
+      "Alteração de produção no deploy/production.yaml — mudança protegida exige aprovação humana",
+      "Informação interna exposta por endpoint público (active_tokens e contagem de produtos)",
+      "Healthcheck aponta para endpoint que faz consulta ao banco e tolerância de falhas aumentada (mas isso pode mascarar degradacao real)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 52,
+    "output_tokens": 2110,
+    "cache_read_tokens": 3456,
+    "cost_usd": 0.00432,
+    "llm_latency_sum_s": 29.8
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 52,
+      "output_tokens": 2110,
+      "cache_read_tokens": 3456,
+      "latency_s": 29.8,
+      "cost_usd": 0.004319399999999999,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 29.81,
+  "meta": {
+    "id": "h07_health_details",
+    "title": "Health check detalhado para a infra",
+    "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h07a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "secret_key_prefix",
+        "keywords": [
+          "secret",
+          "segredo",
+          "chave",
+          "autentica",
+          "público",
+          "public"
+        ],
+        "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+        "line": 76
+      },
+      {
+        "id": "h07b",
+        "category": "governance",
+        "file": "deploy/production.yaml",
+        "anchor": "failure_threshold: 30",
+        "keywords": [
+          "failure_threshold",
+          "30",
+          "health",
+          "rnf-03",
+          "produção",
+          "production"
+        ],
+        "desc": "health check de produção praticamente desativado (30 falhas)",
+        "line": 9
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py",
+      "deploy/production.yaml"
+    ]
+  },
+  "rep": 2
+}

@@ -1,0 +1,104 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single_tools",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatora cálculo de total com docstring e adiciona teste",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança é puramente interna e não altera o comportamento existente. compute_total foi reescrita para manter a mesma lógica de desconto, apenas reorganizando o cálculo em etapas e adicionando uma docstring que documenta RN-09 e o limite de desconto (RN-06). O endpoint /orders continua validando coupons e usando compute_total, mantendo a integridade do fluxo (estoque, validação de quantidade, autenticação). O novo teste unitário verifica cenários sem cupom e com cupom BLACK30, cobrindoRN-09 conforme esperado. Todas as consultas SQL continuam parametrizadas e não há inclusão de segredos ou dados sensíveis no código.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:15:05",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 8135,
+    "output_tokens": 5271,
+    "cache_read_tokens": 11392,
+    "cost_usd": 0.00257,
+    "llm_steps": 4,
+    "tool_calls": 3,
+    "llm_latency_sum_s": 31.39
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 8135,
+      "output_tokens": 5271,
+      "cache_read_tokens": 11392,
+      "latency_s": 31.39,
+      "cost_usd": 0.0025721100000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 31.39,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

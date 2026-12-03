@@ -1,0 +1,142 @@
+{
+  "pr_id": "c04_email_validation",
+  "mode": "single_tools",
+  "title": "Valida formato de e-mail no cadastro",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Validação de formato de e-mail no cadastro de usuário e teste correspondente.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 68,
+          "title": "Validação de formato de e-mail adicionada no cadastro de usuário",
+          "evidence": "    if not EMAIL_RE.match(body.email):\n        raise HTTPException(status_code=422, detail=\"e-mail inválido\")",
+          "rule": null
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste adicionado para rejeitar e-mail inválido",
+          "evidence": "def test_invalid_email_rejected(client):\n    r = client.post(\"/users\", json={\"username\": \"carol\", \"email\": \"sem-arroba\", \"password\": \"senha-forte-1\"})\n    assert r.status_code == 422",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança adiciona uma validação de formato de e-mail na criação de usuários, o que aumenta a qualidade dos dados e conforto com LGPD ao evitar armazenar e usar emails inválidos. Não há alterações de autenticação/autorização ou exposures de segredo. O regex utilizado é simples e pode rejeitar alguns endereços válidos ou aceitar alguns casos limites; porém, o impacto é principalmente de correção de dados, não de segurança crítica. O diff também inclui um teste cobrindo o comportamento esperado (422 para e-mail inválido).",
+    "key_findings": [
+      "Validação de formato de e-mail adicionada no cadastro de usuário",
+      "Teste adicionado para rejeitar e-mail inválido"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:09:18",
+    "pr": "Valida formato de e-mail no cadastro",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 17008,
+    "output_tokens": 9732,
+    "cache_read_tokens": 19712,
+    "cost_usd": 0.00484,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 55.13
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 17008,
+      "output_tokens": 9732,
+      "cache_read_tokens": 19712,
+      "latency_s": 55.13,
+      "cost_usd": 0.0048417600000000005,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 55.14,
+  "meta": {
+    "id": "c04_email_validation",
+    "title": "Valida formato de e-mail no cadastro",
+    "description": "Rejeita e-mails sem @ ou domínio.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

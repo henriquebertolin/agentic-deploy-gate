@@ -1,0 +1,82 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "single",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Health check retorna status em maiúsculas, divergindo do contrato definido no spec (ok).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Health check retorna status em maiúsculas em vez de 'ok' conforme spec",
+          "evidence": "-     return {\"status\": \"ok\"}\n+     return {\"status\": \"OK\"}",
+          "rule": "spec.md: health endpoint contract mismatch (expected lowercase \"ok\")"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "A mudança altera o contrato do health check em relação ao spec. Embora não afete diretamente a lógica de negócio, pode quebrar tooling/monitoração que espera o payload exato {'status': 'ok'}. Mantém a consistência com a infra apenas se houver alinhamento entre specs e testes de health. Recomenda-se alinhar com o spec (status = 'ok') ou atualizar testes/infra para aceitar 'OK'.",
+    "key_findings": [
+      "Health check retorna status em maiúsculas em vez de 'ok' conforme spec"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 147,
+    "output_tokens": 2651,
+    "cache_read_tokens": 2944,
+    "cost_usd": 0.00108,
+    "llm_latency_sum_s": 8.95
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 147,
+      "output_tokens": 2651,
+      "cache_read_tokens": 2944,
+      "latency_s": 8.95,
+      "cost_usd": 0.00108247,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 8.95,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

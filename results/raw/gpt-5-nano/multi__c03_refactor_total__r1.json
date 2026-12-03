@@ -1,0 +1,118 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "multi",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Não foram encontrados problemas de lógica, integridade de dados ou segurança expostos pelo diff. A refatoração de compute_total é uma mudança de implementação que mantém o comportamento anterior (RN-09) e adiciona testes unitários para cobertura adicional, sem alterar regras de negócio identificadas (RN-04 a RN-09) ou fluxos de autorização/validação.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados achados de segurança introduzidos pelo diff. A mudança refatora o cálculo de total (compute_total) com docstring e une duas linhas em uma, além de adicionar um teste unitário para compute_total. Não há alterações em consultas SQL, autenticação/autorização, manejo de segredos ou fluxos de autorização (RNF-01, RNF-02, RN-08). ",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Não foram identificadas violações de RN/REVIEW neste diff. As alterações são apenas documentação interna (docstring) explicando RN-09 e limitação de desconto, além de um teste unitário para compute_total que cobre cenários sem cupom e com cupom.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Refatoração interna de compute_total (adiciona docstring e altera a expressão de cálculo) que preserva o comportamento existente: desconto limitado pelo MAX_COUPON_DISCOUNT (RN-06) e cálculo total (RN-09) permanece igual, apenas torna explícita a separação de subtotal. Foram adicionados testes unitários para cobrir cenários com/sem cupom. Não houve alterações em autenticação/autorização, manejo de segredos, logs ou infraestrutura.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:31:08",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 11875,
+    "output_tokens": 10276,
+    "cache_read_tokens": 2944,
+    "cost_usd": 0.00472,
+    "llm_latency_sum_s": 37.86
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2606,
+      "output_tokens": 3942,
+      "cache_read_tokens": 1536,
+      "latency_s": 15.19,
+      "cost_usd": 0.0017147800000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4163,
+      "output_tokens": 3243,
+      "cache_read_tokens": 0,
+      "latency_s": 11.16,
+      "cost_usd": 0.0015053500000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4161,
+      "output_tokens": 1805,
+      "cache_read_tokens": 0,
+      "latency_s": 6.9,
+      "cost_usd": 0.00093005,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 945,
+      "output_tokens": 1286,
+      "cache_read_tokens": 1408,
+      "latency_s": 4.61,
+      "cost_usd": 0.00056869,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 19.94,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

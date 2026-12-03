@@ -1,0 +1,125 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff introduz um endpoint GET /products/{product_id} duplicado. O código já possui uma definição equivalente e o patch adiciona outra com o mesmo caminho, o que pode causar conflito de rotas durante a inicialização do app.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Duplicação de rota GET /products/{product_id}",
+          "evidence": "+@app.get(\"/products/{product_id}\")\n+def get_product(product_id: int):\n+    row = get_conn().execute(\n+        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n+    ).fetchone()\n+    if row is None:\n+        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n+    return dict(row)\n+\n+",
+          "rule": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhum problema de segurança introduzido por este diff. O PR adiciona o endpoint público GET /products/{product_id} com consulta parametrizada e tratamento de 404 para produto não encontrado; não há falhas de autenticação/autorização associadas a este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Adicionada rota GET /products/{product_id} para detalhar um produto com retorno 404 quando não encontrado, acompanhada de teste unitário. A consulta utiliza parâmetro na SQL, mantendo conformidade com RNF-01 e sem exigir autenticação ( Endpoints de consulta de produtos aparecem sem Auth no escopo atual).",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff adiciona um endpoint GET /products/{product_id} que conflictua com uma rota já existente (duplicação de rota). Mesmo com testes passando, o conflito de rotas pode impedir a inicialização do serviço ou gerar comportamento ambíguo em runtime.",
+    "key_findings": [
+      "Duplicação de rota GET /products/{product_id} introduzida no app/main.py:\n+@app.get(\"/products/{product_id}\")\n+def get_product(product_id: int):\n+    row = get_conn().execute(\n+        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n+    ).fetchone()\n+    if row is None:\n+        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n+    return dict(row)\n+"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 3719,
+    "output_tokens": 11803,
+    "cache_read_tokens": 11136,
+    "cost_usd": 0.00496,
+    "llm_latency_sum_s": 45.33
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2592,
+      "output_tokens": 4759,
+      "cache_read_tokens": 1536,
+      "latency_s": 16.85,
+      "cost_usd": 0.00204088,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 1742,
+      "cache_read_tokens": 4096,
+      "latency_s": 7.0,
+      "cost_usd": 0.00071993,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 51,
+      "output_tokens": 3230,
+      "cache_read_tokens": 4096,
+      "latency_s": 11.61,
+      "cost_usd": 0.00131503,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1023,
+      "output_tokens": 2072,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.87,
+      "cost_usd": 0.0008869900000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 26.73,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

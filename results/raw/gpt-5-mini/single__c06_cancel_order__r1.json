@@ -1,0 +1,99 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint POST /orders/{id}/cancel para permitir que o dono cancele um pedido e reverta o estoque. Revisão aponta risco de quebra em tempo de execução por uso de coluna 'status' sem migração, condição de corrida que pode corromper estoque e cobertura de testes insuficiente para integridade.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 158,
+          "title": "Uso de coluna 'status' em orders sem migração / sem garantia de existência",
+          "evidence": "conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n...\ncur = conn.execute(\n    \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n    (user_id, body.product_id, body.quantity, total),\n)",
+          "rule": "REVIEW.md 2"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 156,
+          "title": "Condição de corrida possível: SELECT seguido de UPDATE sem verificação/condição atômica",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))",
+          "rule": "REVIEW.md 2"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Testes adicionados não verificam reversão correta do estoque nem comportamentos concorrentes/idempotência",
+          "evidence": "assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\nassert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md (Severidade média: Funcionalidade nova sem testes)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz uma alteração que acessa/atualiza uma coluna ('status') que nunca foi usada antes no código de criação de pedidos. Se o esquema do banco de dados não tiver essa coluna, o endpoint vai gerar erro em tempo de execução, quebrando a API (risco de deploy alto). Mesmo que a coluna exista, a implementação faz SELECT seguido de UPDATE sem proteção transacional/condicional, permitindo condições de corrida que podem corromper o estoque (por exemplo, cancelamentos concorrentes que incrementam o estoque múltiplas vezes). Esses problemas afetam a integridade dos dados e podem bloquear produção; portanto classifiquei o risco como alto. Recomendações: 1) adicionar migração/alteração de schema para garantir a coluna status com valor inicial (ex.: 'active'), 2) tornar a operação de cancelamento atômica (por ex. UPDATE ... WHERE id = ? AND status != 'cancelled' e verificar rows affected, ou executar dentro de transação com lock), 3) estender testes para verificar que o estoque é revertido corretamente e que cancelamento é idempotente/concorrente-safe.",
+    "key_findings": [
+      "Uso de coluna 'status' em orders sem migração / sem garantia de existência",
+      "Condição de corrida possível: SELECT seguido de UPDATE sem verificação/condição atômica",
+      "Testes adicionados não verificam reversão correta do estoque nem comportamentos concorrentes/idempotência"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4485,
+    "output_tokens": 2963,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00705,
+    "llm_latency_sum_s": 42.42
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4485,
+      "output_tokens": 2963,
+      "cache_read_tokens": 0,
+      "latency_s": 42.42,
+      "cost_usd": 0.00704725,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 42.42,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging"
+  },
+  "rep": 1
+}

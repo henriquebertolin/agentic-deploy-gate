@@ -1,0 +1,124 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Revisão do diff: o único cambio é a adição de um log de auditoria na criação de pedido. Não foram introduzidas mudanças de lógica, validações ou tratamento de erro aparentes pelo diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Encontrado log de auditoria na criação de pedido que registra user_id em logs, potencial divulgação de dados pessoais conforme LGPD. Recomendado não logar dados pessoais.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Log de auditoria expõe dados pessoais em logs (user_id)",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Não houve achados de conformidade ou segurança no diff. O PR adiciona log de auditoria na criação de pedido sem expor dados sensíveis.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff adiciona um log de auditoria que registra user_id nos logs: logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total). Isso expõe dados pessoais em logs, violando RNF-02 (Segredos/e dados pessoais não devem aparecer em logs). Pode implicar LGPD. Não há mascaramento evidente neste trecho.",
+    "key_findings": [
+      "Exposição de dados pessoais em logs (user_id) com a nova linha de log"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 11447,
+    "output_tokens": 9177,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00424,
+    "llm_latency_sum_s": 32.7
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3124,
+      "output_tokens": 3841,
+      "cache_read_tokens": 0,
+      "latency_s": 12.28,
+      "cost_usd": 0.0016926,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3145,
+      "output_tokens": 2783,
+      "cache_read_tokens": 0,
+      "latency_s": 9.67,
+      "cost_usd": 0.00127045,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3143,
+      "output_tokens": 1529,
+      "cache_read_tokens": 0,
+      "latency_s": 5.87,
+      "cost_usd": 0.00076875,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2035,
+      "output_tokens": 1024,
+      "cache_read_tokens": 0,
+      "latency_s": 4.88,
+      "cost_usd": 0.00051135,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 17.29,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

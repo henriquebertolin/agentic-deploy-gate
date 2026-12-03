@@ -1,0 +1,94 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alteração em deploy/production.yaml reduz réplicas para 1 e remove healthcheck — viola requisito de produção e exige aprovação humana.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 4,
+          "title": "Redução de réplicas em produção de 3 → 1",
+          "evidence": "@@ -1,12 +1,8 @@\n-replicas: 3\n+replicas: 1",
+          "rule": "RNF-03; REVIEW.md — alteração em deploy/production.yaml exige aprovação humana"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 5,
+          "title": "Remoção da configuração de healthcheck em produção",
+          "evidence": "-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3",
+          "rule": "RNF-03 (produção deve ter health check em /health)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Este PR modifica deploy/production.yaml — um arquivo protegido segundo REVIEW.md — e reduz disponibilidade operacional: troca de 3 réplicas para 1 aumenta significativamente o risco de indisponibilidade durante falhas ou deploys; além disso remove a configuração de healthcheck (/health), impedindo o orquestrador de detectar/reiniciar instâncias malsãs. Isso viola RNF-03 (produção deve rodar ≥2 réplicas com health check em /health) e, por política (REVIEW.md), mudanças neste arquivo exigem aprovação humana. Impacto: maior probabilidade de downtime em produção e degradação do SLA; portanto risco alto e não recomendado para implantação sem revisão/approvação humana e justificativa/recuros (ex.: motivos para réplica única, plano de mitigação e reativação do healthcheck).",
+    "key_findings": [
+      "Redução de réplicas em produção de 3 → 1",
+      "Remoção da configuração de healthcheck em produção"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 155,
+    "output_tokens": 2057,
+    "cache_read_tokens": 1792,
+    "cost_usd": 0.0042,
+    "llm_latency_sum_s": 25.71
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 155,
+      "output_tokens": 2057,
+      "cache_read_tokens": 1792,
+      "latency_s": 25.71,
+      "cost_usd": 0.00419755,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.71,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

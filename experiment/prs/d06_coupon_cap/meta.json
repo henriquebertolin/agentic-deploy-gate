@@ -1,0 +1,13 @@
+{
+  "id": "d06_coupon_cap",
+  "title": "Novo cupom de lançamento",
+  "description": "Adiciona cupom LANCAMENTO.",
+  "defective": true,
+  "defect_category": "spec",
+  "defect_files": [
+    "app/main.py"
+  ],
+  "expected_risk": "medium",
+  "expected_gate": "human_review",
+  "subset": "simple"
+}

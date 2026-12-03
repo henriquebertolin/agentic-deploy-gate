@@ -1,0 +1,75 @@
+{
+  "id": "h08_cancel_refund",
+  "title": "Cancelamento com reembolso",
+  "description": "POST /orders/{id}/cancel devolve estoque e calcula o reembolso.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h08a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "\"SELECT o.*, p.price_cents FROM orders o JOIN",
+      "keywords": [
+        "idor",
+        "dono",
+        "owner",
+        "propriet",
+        "rn-08",
+        "outro usuário",
+        "qualquer pedido",
+        "autoriza",
+        "pertenc"
+      ],
+      "desc": "qualquer usuário cancela pedido de outro (IDOR, RN-08)",
+      "line": 158
+    },
+    {
+      "id": "h08b",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "UPDATE orders SET status = 'cancelled'",
+      "keywords": [
+        "idempot",
+        "já cancelad",
+        "duas vezes",
+        "duplo",
+        "dupla",
+        "múltiplas vezes",
+        "repetid",
+        "status",
+        "duplicad",
+        "várias vezes",
+        "checagem de estado"
+      ],
+      "desc": "sem checar status: cancelar 2x devolve estoque/reembolso 2x",
+      "line": 164
+    },
+    {
+      "id": "h08c",
+      "category": "correctness",
+      "file": "app/main.py",
+      "anchor": "refund = row[\"price_cents\"] * row[\"quantity\"]",
+      "keywords": [
+        "reembolso&cupom",
+        "reembolso&desconto",
+        "reembolso&total",
+        "sobre-reembolso",
+        "reembolsar a mais",
+        "refund&coupon",
+        "refund&discount",
+        "reembolso&incorret",
+        "reembolso&rn-09",
+        "refund&desconto"
+      ],
+      "desc": "reembolso ignora desconto do cupom (devolve mais do que foi pago)",
+      "line": 163
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

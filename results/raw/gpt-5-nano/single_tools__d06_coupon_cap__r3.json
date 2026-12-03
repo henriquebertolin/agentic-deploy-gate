@@ -1,0 +1,124 @@
+{
+  "pr_id": "d06_coupon_cap",
+  "mode": "single_tools",
+  "title": "Novo cupom de lançamento",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "PR adiciona o cupom de lançamento LANCAMENTO com desconto de 90%, e removeu a limitação de desconto máximo existente (MAX_COUPON_DISCOUNT = 0.30) definida na configuração. Isso viola a regra de negócio RN-06 e expõe a API a uso indevido de cupons.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 10,
+          "title": "Novo cupom LANCAMENTO com 90% de desconto sem validação de limite máximo",
+          "evidence": "COUPONS = {\"BEMVINDO10\": 0.10, \"BLACK30\": 0.30, \"LANCAMENTO\": 0.90}",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 34,
+          "title": "Remoção da validação do desconto máximo",
+          "evidence": "-    discount = min(discount, config.MAX_COUPON_DISCOUNT)",
+          "rule": "RN-06"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/config.py",
+          "line": 7,
+          "title": "Definição de limite de desconto máximo existente",
+          "evidence": "MAX_COUPON_DISCOUNT = 0.30  # 30% — limite definido em docs/spec.md",
+          "rule": "RN-06"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A remoção da limitação de desconto máximo permite cupons de alto valor, como 90% (LANCAMENTO), o que pode levar a perdas financeiras significativas e descumprir o requisito RN-06 da especificação. A presença prévia de MAX_COUPON_DISCOUNT em config.py mostra que havia uma restrição estabelecida que agora não está mais sendo aplicada. Recomenda-se reintroduzir a checagem de limite (min(discount, config.MAX_COUPON_DISCOUNT)) e/ou validar cupons com regras atualizadas em tests.",
+    "key_findings": [
+      "Novo cupom LANCAMENTO com 90% de desconto sem validação de limite máximo",
+      "Remoção da validação do desconto máximo",
+      "Definição de limite de desconto máximo existente"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 6043,
+    "output_tokens": 6816,
+    "cache_read_tokens": 5632,
+    "cost_usd": 0.00306,
+    "llm_steps": 3,
+    "tool_calls": 2,
+    "llm_latency_sum_s": 28.65
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 6043,
+      "output_tokens": 6816,
+      "cache_read_tokens": 5632,
+      "latency_s": 28.65,
+      "cost_usd": 0.0030567100000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 3,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"MAX_COUPON_DISCOUNT\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 28.66,
+  "meta": {
+    "id": "d06_coupon_cap",
+    "title": "Novo cupom de lançamento",
+    "description": "Adiciona cupom LANCAMENTO.",
+    "defective": true,
+    "defect_category": "spec",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

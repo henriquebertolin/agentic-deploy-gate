@@ -1,0 +1,175 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "multi",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Este PR introduz uma falha de autorização: a verificação de propriedade do pedido foi removida em GET /orders/{order_id}, permitindo que um usuário veja pedidos de outros usuários. O teste também foi atualizado para aceitar esse comportamento, mascarando a violação de RN-08.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da verificação de dono do pedido em GET /orders/{order_id}",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste de autorização de pedidos fica permissivo",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Este diff introduz uma falha de autorização em GET /orders/{order_id} ao remover a checagem de dono do recurso (IDOR). O teste também foi ajustado para aceitar acesso indevido, refletindo o problema de segurança.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da checagem de dono do recurso em GET /orders/{order_id} (IDOR)",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste ajustado permitindo acesso indevido por outro usuário",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este PR enfraquece o controle de acesso ao retornar pedidos por ID. Remove a checagem de ownership em GET /orders/{order_id} e adapta o teste correspondente para aceitar 200/404, violando RN-08 (acesso apenas aos próprios pedidos).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Remoção da checagem de dono do recurso em GET /orders/{order_id}",
+          "evidence": "     row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:\n         raise HTTPException(status_code=404, detail=\"pedido não encontrado\")",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 74,
+          "title": "Teste de acesso a pedido de outro usuário ajustado para aceitar 200 ou 404",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A remoção da checagem de ownership em GET /orders/{order_id} (row[",
+    "key_findings": [
+      "Remoção da verificação de dono do recurso em GET /orders/{order_id} (RN-08)",
+      "Teste ajustado para aceitar acesso indevido por outro usuário (RN-08)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 8547,
+    "output_tokens": 10516,
+    "cache_read_tokens": 6016,
+    "cost_usd": 0.00466,
+    "llm_latency_sum_s": 34.83
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2357,
+      "output_tokens": 3638,
+      "cache_read_tokens": 1536,
+      "latency_s": 11.34,
+      "cost_usd": 0.00158073,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2378,
+      "output_tokens": 2676,
+      "cache_read_tokens": 1536,
+      "latency_s": 9.41,
+      "cost_usd": 0.00119698,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2376,
+      "output_tokens": 3018,
+      "cache_read_tokens": 1536,
+      "latency_s": 9.98,
+      "cost_usd": 0.00133368,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1436,
+      "output_tokens": 1184,
+      "cache_read_tokens": 1408,
+      "latency_s": 4.1,
+      "cost_usd": 0.0005524400000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.45,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 1
+}

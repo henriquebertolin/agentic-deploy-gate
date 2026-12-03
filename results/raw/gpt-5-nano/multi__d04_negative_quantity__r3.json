@@ -1,0 +1,148 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "multi",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alteração na validação de quantidade de pedidos permite quantidades negativas, abrindo risco de inconsistência de dados (valor do pedido e estoque). Isso viola RN-04 e RN-05 da spec e pode comprometer a integridade financeira/dados.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 109,
+          "title": "Validação de quantidade não cobre valores negativos após alteração",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n-    +    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n-    \n+    \n-    conn = get_conn()\n+    conn = get_conn()\n+    product = conn.execute(\n+        \"SELECT id, price_cents, stock FROM products WHERE id = ?\", (body.product_id,)\n+    ).fetchone()\n-    \n+    \n-    if body.quantity > product[\"stock\"]:\n+        raise HTTPException(status_code=409, detail=\"estoque insuficiente\")\n+    total = compute_total(product[\"price_cents\"], body.quantity, body.coupon)\n-    cur = conn.execute(\n+    cur = conn.execute(\n         \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\",\n         (user_id, body.product_id, body.quantity, total),\n     )\n-    conn.execute(\n+    conn.execute(\n         \"UPDATE products SET stock = stock - ? WHERE id = ?\", (body.quantity, body.product_id)\n     )\n     conn.commit()\n-    return {\"id\": cur.lastrowid, \"total_cents\": total}\n+    return {\"id\": cur.lastrowid, \"total_cents\": total}\n-",
+          "rule": "RN-04, RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O diff ajusta a validação de quantidade de pedidos, mas cria uma vulnerabilidade de integridade: valores negativos de quantidade podem ser aceitos, gerando total negativo e possível aumento de estoque.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade permite valores negativos (impacto de integridade)",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-05"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A alteração na validação de quantidade de pedidos relaxa a regra de faixa aceitável, permitindo possíveis valores negativos. A nova condição bloqueia apenas 0 e valores acima do máximo, em vez de exigir que a quantidade esteja entre 1 e MAX_ORDER_QUANTITY (RN-04). Isso pode levar a totais negativos e inconsistências de inventário.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Validação de quantidade do pedido não restringe o piso mínimo (pode aceitar valores negativos)",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n         raise HTTPException(status_code=422, detail=\"quantidade inválida\")\n     if body.coupon is not None and body.coupon not in COUPONS:\n         raise HTTPException(status_code=422, detail=\"cupom inválido\")\n@@\n-def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n-    return round(price_cents * quantity * (1 - discount))\n+def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n+    discount = COUPONS.get(coupon or \"\", 0.0)\n+    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n+    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-04"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança na validação de quantidade para \"if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY\" não bloqueia valores negativos. Isso pode permitir pedidos com quantidades < 0, levando a total negativo e a aumento de estoque quando o cálculo utiliza \"stock = stock - quantity\" (com quantity negativo, o estoque aumenta). Esses efeitos violam RN-04 (faixa de quantidade permitida) e RN-05 (estoque não pode ficar negativo/garantia de integridade). Evidência do diff mostra a alteração da condição de validação, e a instrução de estoque com \"stock = stock - ?\" utiliza a quantity informada:",
+    "key_findings": [
+      "Validação de quantidade não cobre valores negativos após alteração",
+      "Validação acomoda valores negativos que podem impactar a integridade (RN-05)",
+      "Alteração de faixa de quantidade pode levar a totais negativos (RN-04)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1384,
+    "output_tokens": 13682,
+    "cache_read_tokens": 10880,
+    "cost_usd": 0.0056,
+    "llm_latency_sum_s": 50.83
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 4356,
+      "cache_read_tokens": 3072,
+      "latency_s": 15.96,
+      "cost_usd": 0.00176041,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 74,
+      "output_tokens": 2667,
+      "cache_read_tokens": 3072,
+      "latency_s": 10.33,
+      "cost_usd": 0.00108586,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 72,
+      "output_tokens": 4193,
+      "cache_read_tokens": 3072,
+      "latency_s": 15.12,
+      "cost_usd": 0.0016961600000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1185,
+      "output_tokens": 2466,
+      "cache_read_tokens": 1664,
+      "latency_s": 9.42,
+      "cost_usd": 0.00105397,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.39,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

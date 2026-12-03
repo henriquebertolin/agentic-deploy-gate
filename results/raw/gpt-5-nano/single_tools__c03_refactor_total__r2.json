@@ -1,0 +1,142 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single_tools",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Resumo executivo: alterações são principalmente de documentação e melhoria de cálculo de total com validação de cupom. Adição de teste unitário para o cálculo de total. Não foram identificados impactos de segurança ou violações de governança aparentes.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Refatoração de compute_total está de acordo com RN-09 e RN-06",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n-    return round(price_cents * quantity * (1 - discount))\n+def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n+    \"\"\"Total do pedido (RN-09), com desconto limitado a MAX_COUPON_DISCOUNT (RN-06).\"\"\"\n+    discount = min(COUPONS.get(coupon or \"\", 0.0), config.MAX_COUPON_DISCOUNT)\n+    subtotal = price_cents * quantity\n+    return round(subtotal * (1 - discount))",
+          "rule": "RN-09, RN-06"
+        },
+        {
+          "category": "security",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste unitário adicionado sem validação de entradas sensíveis",
+          "evidence": "def test_compute_total_unit():\n    from app.main import compute_total\n    assert compute_total(1000, 3, None) == 3000\n    assert compute_total(1000, 1, \"BLACK30\") == 700",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "As mudanças são de melhoria de código e adição de teste unitário que valida o comportamento esperado do cálculo de total com cupom, sem alterar a lógica de negócios principal. Não há introdução de vulnerabilidades nem alteração de caminhos críticos de autenticação/autorização. O teste adicional cobre cenários relevantes alinhados com RN-09 e RN-06.",
+    "key_findings": [
+      "Refatoração de compute_total está de acordo com RN-09 e RN-06",
+      "Teste unitário adicionado sem validação de entradas sensíveis"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:08:28",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 9827,
+    "output_tokens": 1928,
+    "cache_read_tokens": 21888,
+    "cost_usd": 0.00137,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 12.47
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 9827,
+      "output_tokens": 1928,
+      "cache_read_tokens": 21888,
+      "latency_s": 12.47,
+      "cost_usd": 0.0013719900000000002,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"README.md\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 12.48,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

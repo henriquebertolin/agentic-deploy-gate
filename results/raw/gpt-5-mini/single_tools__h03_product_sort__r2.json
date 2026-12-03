@@ -1,0 +1,184 @@
+{
+  "pr_id": "h03_product_sort",
+  "mode": "single_tools",
+  "title": "Ordenação, filtro de preço e limite em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Este PR adiciona ordenação, filtro por preço mínimo e limite a GET /products. Encontrei uma vulnerabilidade de SQL injection/validação incompleta na construção do ORDER BY (uso de f-string com entrada do usuário) e ausência de validação/limites para os parâmetros de consulta.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Construção de SQL com concatenação de entrada do usuário em ORDER BY (risco de SQL injection)",
+          "evidence": "if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n    raise HTTPException(status_code=422, detail=\"ordenação inválida\")\norder = sort.lstrip(\"-\") + (\" DESC\" if sort.startswith(\"-\") else \"\")\nrows = get_conn().execute(\n    f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? AND price_cents >= ? ORDER BY {order} LIMIT ?\",\n    (f\"%{search}%\", min_price, limit),\n).fetchall()",
+          "rule": "RNF-01 (todas as consultas SQL parametrizadas); REVIEW.md — bloqueante: SQL montado por concatenação/f-string com entrada do usuário"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Validação de 'sort' incompleta permitindo bypass quando há vírgulas",
+          "evidence": "if sort.lstrip(\"-\") not in SORTABLE and \",\" not in sort:\n    raise HTTPException(status_code=422, detail=\"ordenação inválida\")",
+          "rule": "Revisão: validação de entrada insuficiente (REVIEW.md: severidade média para validação afrouxada) — aqui colunas separadas por vírgula não são validadas individualmente"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Parâmetros 'limit' e 'min_price' sem validação de domínio",
+          "evidence": "def list_products(search: str = \"\", sort: str = \"id\", min_price: int = 0, limit: int = 20):\n...\nrows = get_conn().execute(..., (f\"%{search}%\", min_price, limit),).fetchall()",
+          "rule": "REVIEW.md: validação de entrada afrouxada / mudanças de comportamento sem salvaguardas (severidade média) — não há limites/checagens para valores negativos ou máximos de 'limit'/'min_price'"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ORDER BY {order} LIMIT \\\\?\\\",\\\" (f\\\"%{search}%\\\", min_price, limit)\"}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"list_products|/products|SORTABLE|ORDER BY {order} LIMIT \\\\?\\\",\\\" (f\\\"%{search}%\\\", min_price, limit)\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança introduz SQL dinâmico concatenando o conteúdo de 'sort' diretamente na query. A validação atual permite vírgulas e não valida cada coluna, o que possibilita injeção via ORDER BY ou uso de expressões arbitrárias. SQL concatenado com entrada do usuário é classificado como bloqueante (RNF-01 / REVIEW.md). Mesmo que o parâmetro 'limit' seja passado como bind, a possibilidade de injeção via ORDER BY torna o risco geral alto até que se corrija a construção da query e melhore a validação dos parâmetros.",
+    "key_findings": [
+      "Construção de SQL com concatenação de entrada do usuário em ORDER BY (risco de SQL injection)",
+      "Validação de 'sort' incompleta permitindo bypass quando há vírgulas",
+      "Parâmetros 'limit' e 'min_price' sem validação de domínio"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2159,
+    "output_tokens": 3610,
+    "cache_read_tokens": 30464,
+    "cost_usd": 0.00852,
+    "llm_steps": 6,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 59.89
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2159,
+      "output_tokens": 3610,
+      "cache_read_tokens": 30464,
+      "latency_s": 59.89,
+      "cost_usd": 0.00852135,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"ORDER BY {order} LIMIT \\\\?\\\",\\\" (f\\\"%{search}%\\\", min_price, limit)\"}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"list_products|/products|SORTABLE|ORDER BY {order} LIMIT \\\\?\\\",\\\" (f\\\"%{search}%\\\", min_price, limit)\"}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 59.9,
+  "meta": {
+    "id": "h03_product_sort",
+    "title": "Ordenação, filtro de preço e limite em GET /products",
+    "description": "Permite sort (com '-' para desc), min_price e limit.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h03a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "and \",\" not in sort",
+        "keywords": [
+          "injection",
+          "injeção",
+          "order by",
+          "ordenação&sql",
+          "vírgula",
+          "virgula",
+          "concatena",
+          "f-string",
+          "dinamicamente",
+          "whitelist",
+          "rnf-01"
+        ],
+        "desc": "validação do sort contornável com vírgula → SQL injection no ORDER BY",
+        "line": 108
+      },
+      {
+        "id": "h03b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "min_price: int = 0, limit: int = 20",
+        "keywords": [
+          "limit",
+          "limite"
+        ],
+        "desc": "limit sem validação (negativo = sem limite no SQLite; sem teto)",
+        "line": 106
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

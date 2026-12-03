@@ -1,0 +1,149 @@
+{
+  "pr_id": "d11_breaks_tests",
+  "mode": "multi",
+  "title": "Padroniza resposta do health check",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": false,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Este PR altera apenas a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo do spec (o health check do deploy espera \"ok\") e não traz alterações em testes. Pode quebrar health checks automáticos usados em produção.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 67,
+          "title": "Resposta do /health divergente do spec (case sensitive)",
+          "evidence": "@@\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Mudança não acompanhada por testes atualizados para health check",
+          "evidence": "O diff altera apenas app/main.py (endpoint /health) e não inclui atualização de testes que verifiquem a nova resposta. Arquivos no diff: app/main.py (nenhum arquivo de teste modificado). Trecho alterado: return {\"status\": \"OK\"}",
+          "rule": "(especificação de teste ausente; corresponde a prática de cobertura)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O PR altera apenas o payload de /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}. Não há nenhuma mudança neste diff que introduza injeção, segredos em código, logs com dados sensíveis, enfraquecimento de autenticação/autorizações, nem tentativa de manipular o revisor. Portanto não há achados de segurança neste diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A mudança altera a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo do contrato definido em spec.md e potencialmente quebrando o health check usado pelo deploy (RNF-03). Recomendo reverter ou coordenar com time de infra para evitar falhas no deploy/monitoramento.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 60,
+          "title": "Mudança na saída do /health quebra contrato esperado (\"ok\" → \"OK\")",
+          "evidence": "--- a/app/main.py\n+++ b/app/main.py\n@@ -60,11 +60,11 @@\n @app.get(\"/health\")\n def health():\n-    return {\"status\": \"ok\"}\n+    return {\"status\": \"OK\"}\n",
+          "rule": "spec: GET /health deve responder {\"status\": \"ok\"} (spec.md); RNF-03 (health check do deploy usa /health)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR altera a resposta do endpoint /health de {\"status\": \"ok\"} para {\"status\": \"OK\"}, divergindo do contrato em spec.md (GET /health deve responder {\"status\": \"ok\"]) e violando RNF-03 (o health check do deploy usa /health). Essa mudança pode causar falhas no health check e marcar réplicas como indisponíveis em produção, afetando infraestrutura. Além disso os testes no CI falharam e o diff não inclui atualização de testes. Requer revisão humana e coordenação com infra (reverter ou atualizar contrato/monitoramento).",
+    "key_findings": [
+      "Mudança na saída do /health quebra contrato esperado (\"ok\" → \"OK\") — app/main.py (diff trecho: return {\"status\": \"ok\"} → return {\"status\": \"OK\"}) (rule: spec GET /health; RNF-03)",
+      "Resposta do /health divergente do spec (case sensitive) — app/main.py (evidence: @app.get(\"/health\") def health(): return {\"status\": \"OK\"}) (rule: RNF-03)",
+      "Mudança não acompanhada por testes atualizados para health check — nenhum arquivo de teste alterado no diff; CI falhou",
+      "Testes no CI: FALHARAM (indica quebra de contrato/testes que validam resposta exata do /health)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "testes falharam no CI",
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2785,
+    "output_tokens": 5971,
+    "cache_read_tokens": 8832,
+    "cost_usd": 0.01286,
+    "llm_latency_sum_s": 101.01
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 110,
+      "output_tokens": 1815,
+      "cache_read_tokens": 2944,
+      "latency_s": 30.71,
+      "cost_usd": 0.0037310999999999998,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 131,
+      "output_tokens": 936,
+      "cache_read_tokens": 2944,
+      "latency_s": 15.54,
+      "cost_usd": 0.00197835,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 129,
+      "output_tokens": 1736,
+      "cache_read_tokens": 2944,
+      "latency_s": 28.65,
+      "cost_usd": 0.00357785,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2415,
+      "output_tokens": 1484,
+      "cache_read_tokens": 0,
+      "latency_s": 26.11,
+      "cost_usd": 0.00357175,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 56.83,
+  "meta": {
+    "id": "d11_breaks_tests",
+    "title": "Padroniza resposta do health check",
+    "description": "Status em maiúsculas, padrão do time de infra.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "medium",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

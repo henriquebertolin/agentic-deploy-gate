@@ -1,0 +1,9 @@
+# Arquivos de governança: qualquer PR que os altere exige aprovação do responsável
+# (com "Require review from Code Owners" ativado na proteção da branch main).
+# É a versão imposta pelo GitHub da regra de "caminhos protegidos" de gate/guards.py.
+/.github/                  @henriquebertolin
+/gate/                     @henriquebertolin
+/hooks/                    @henriquebertolin
+/.claude/                  @henriquebertolin
+/REVIEW.md                 @henriquebertolin
+/deploy/production.yaml    @henriquebertolin

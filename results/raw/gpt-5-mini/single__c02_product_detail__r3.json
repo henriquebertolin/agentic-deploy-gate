@@ -1,0 +1,85 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adicionado endpoint GET /products/{id} com testes. Não foram introduzidos segredos nem SQL não parametrizado; porém o endpoint não consta na lista de endpoints do spec (divergência de spec).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Novo endpoint GET /products/{id} não listado no spec",
+          "evidence": "@app.get(\"/products/{product_id}\")\ndef get_product(product_id: int):\n    row = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    return dict(row)",
+          "rule": "REVIEW.md — severidade média: \"Divergência de regra de negócio do docs/spec.md\""
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A mudança é pequena e bem contida: a consulta ao banco usa SQL parametrizado (RNF-01), não há segredos adicionados nem alteração de autenticação/autorização (sem violação de RN-08 ou RNF-02). Os testes foram atualizados para cobrir o novo comportamento. A única observação é que o endpoint de detalhe de produto não aparece na tabela de Endpoints do spec (diferença de especificação), o que é uma divergência de design (classificada como severidade média segundo REVIEW.md). No entanto, não há impacto técnico, de segurança ou financeiro direto visível no diff, por isso o risco global para implantação é baixo. Recomenda-se, se houver preocupação de governança, atualizar o spec/docs para incluir o novo endpoint ou documentar a extensão apropriadamente antes de promoção para produção.",
+    "key_findings": [
+      "Novo endpoint GET /products/{id} não listado no spec"
+    ]
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:28:18",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 69,
+    "output_tokens": 1972,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00406,
+    "llm_latency_sum_s": 29.97
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 69,
+      "output_tokens": 1972,
+      "cache_read_tokens": 4096,
+      "latency_s": 29.97,
+      "cost_usd": 0.00406365,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 29.97,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

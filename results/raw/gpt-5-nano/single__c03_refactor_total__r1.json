@@ -1,0 +1,73 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Revisão do PR: refatoração do cálculo de total com docstring e adição de testes (sem alteração de comportamento).",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O diff não introduz mudanças de comportamento relevantes além da clarificação do cálculo de total e a adição de testes de unidade. As alterações: (i) tornar o cálculo de total mais explícito com docstring, (ii) consolidar a lógica de desconto em uma linha, (iii) adicionar testes de unidade para compute_total. Estão alinhadas com as regras RN-09 (cálculo de total) e RN-06 (limite de desconto) da spec, e não alteram a forma de acesso ou validação de dados nem a forma de consultas parametrizadas (RNF-01). Não há alterações de governança nem mudanças em componentes de produção sensíveis. Em termos de segurança, não foram introduídas novas superfícies de ataque: apenas cálculo e testes. Observação: nenhuma vulnerabilidade introduzida diretamente por este diff foi identificada. O diff mostra explicitamente a nova docstring e a lógica de desconto, além dos testes de unidade adicionados (trechos evidenciados no diff).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:32:51",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 2643,
+    "output_tokens": 6413,
+    "cache_read_tokens": 1536,
+    "cost_usd": 0.00271,
+    "llm_latency_sum_s": 21.06
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2643,
+      "output_tokens": 6413,
+      "cache_read_tokens": 1536,
+      "latency_s": 21.06,
+      "cost_usd": 0.00270503,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 21.07,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

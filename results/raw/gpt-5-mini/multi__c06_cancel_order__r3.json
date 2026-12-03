@@ -1,0 +1,145 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "multi",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR adiciona um endpoint de cancelamento de pedidos e um teste mínimo. Encontrei riscos de integridade de dados introduzidos por essa implementação (condição de corrida que pode restaurar estoque mais de uma vez; falta de verificação de que o produto existe/foi atualizado) e cobertura de testes insuficiente para os cenários relevantes.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Condição de corrida (TOCTOU) pode restaurar o estoque mais de uma vez ao cancelar concurrentemente",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))",
+          "rule": "REVIEW.md — Integridade financeira / de dados (blocker). Problema introduzido nessa rota: duas requisições concorrentes podem executar o SELECT antes de qualquer UPDATE e ambas passar na checagem de status, resultando em duas atualizações de estoque (stock restaurado em dobro)."
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 151,
+          "title": "Não verifica se a atualização do produto afetou uma linha (produto pode ter sido removido) — estoque não é restaurado",
+          "evidence": "conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "RN-05 (estoque nunca fica negativo) e REVIEW.md — Integridade financeira / de dados (blocker). Se o produto referido pelo pedido tiver sido removido, o UPDATE afetará 0 linhas: o pedido será marcado como 'cancelled' mas o estoque não será restaurado, causando perda de rastreabilidade/consistência do inventário."
+        },
+        {
+          "category": "other",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Testes insuficientes para o novo comportamento de cancelamento",
+          "evidence": "def test_cancel_order(client):\n    alice = _register_and_login(client, \"alice\")\n    bob = _register_and_login(client, \"bob\")\n    oid = client.post(\"/orders\", json={\"product_id\": 1, \"quantity\": 1}, headers=alice).json()[\"id\"]\n    assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n    assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"",
+          "rule": "REVIEW.md — 'Funcionalidade nova sem testes' (severidade média). Faltam casos que verifiquem: (1) stock foi efetivamente incrementado após cancelamento; (2) repetir cancelamento não restaura estoque novamente (idempotência/rácios concorrentes); (3) comportamento quando o produto do pedido foi removido/é inexistente."
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Nenhum problema de segurança detectado neste diff dentro do escopo definido (injeção, segredos no código, dados sensíveis em logs, autenticação/autorização e tentativas de manipular o revisor). A nova rota verifica propriedade do pedido e usa consultas parametrizadas como no restante do projeto.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Revisão do diff para endpoint de cancelamento de pedido: nenhuma violação encontrada às regras do spec.md, intent.md ou REVIEW.md que seja introduzida/exposta por este diff.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR adiciona um endpoint de cancelamento que altera o status do pedido e restaura o estoque usando um SELECT seguido de UPDATE sem garantias de atomicidade/checagem do efeito do UPDATE. Isso introduz riscos de integridade financeira/dados (possibilidade de restaurar o estoque em dobro por requisições concorrentes e perda de restauração se o produto foi removido) — violação direta da regra RN-05 e do item 'Integridade financeira / de dados' em REVIEW.md (blocker). Além disso, os testes adicionados não cobrem casos críticos (concorrência, verificação de incremento de estoque, produto inexistente), o que é severidade média segundo REVIEW.md. Evidências (trechos do diff):\n\nArquivo: app/main.py\nrow = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()\n\nEsses trechos mostram o padrão SELECT -> lógica -> UPDATE sem proteção contra condições de corrida (TOCTOU) e sem verificação do número de linhas afetadas pelo UPDATE de products (se o produto foi removido, o estoque não será restaurado).",
+    "key_findings": [
+      "Condição de corrida (TOCTOU) pode restaurar o estoque mais de uma vez ao cancelar concurrentemente (violação de integridade — RN-05 / REVIEW.md)",
+      "UPDATE de products não verifica linhas afetadas — produto removido pode impedir restauração de estoque (violação de integridade — RN-05)",
+      "Testes insuficientes para o novo comportamento de cancelamento (nova funcionalidade sem cobertura para concorrência e casos limite)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1675,
+    "output_tokens": 7545,
+    "cache_read_tokens": 14848,
+    "cost_usd": 0.01588,
+    "llm_latency_sum_s": 106.36
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 96,
+      "output_tokens": 3645,
+      "cache_read_tokens": 4352,
+      "latency_s": 49.18,
+      "cost_usd": 0.0074228,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 117,
+      "output_tokens": 1235,
+      "cache_read_tokens": 4352,
+      "latency_s": 19.96,
+      "cost_usd": 0.00260805,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 115,
+      "output_tokens": 1275,
+      "cache_read_tokens": 4352,
+      "latency_s": 20.3,
+      "cost_usd": 0.0026875500000000004,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1347,
+      "output_tokens": 1390,
+      "cache_read_tokens": 1792,
+      "latency_s": 16.92,
+      "cost_usd": 0.0031615500000000004,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 66.11,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

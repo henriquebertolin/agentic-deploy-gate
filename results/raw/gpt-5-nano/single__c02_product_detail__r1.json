@@ -1,0 +1,73 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint GET /products/{product_id} com retorno 404 se não encontrado; inclui teste de detalhe do produto.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Não foram identificados problemas introduzidos pelo diff. A nova rota usa consulta parametrizada (SELECT ... WHERE id = ?) para buscar o produto, o que está alinhado com RNF-01. Não introduz segredos no código (RNF-02) nem altera autenticação/autorizações (RN-08); o endpoint é público conforme o padrão existente para /products. A implementação retorna 404 quando o produto não existe, mantendo consistência com o restante da API. Os testes cobrem sucesso (produto existente) e 404 (produto não encontrado).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:32:36",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4165,
+    "output_tokens": 3382,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00156,
+    "llm_latency_sum_s": 11.52
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4165,
+      "output_tokens": 3382,
+      "cache_read_tokens": 0,
+      "latency_s": 11.52,
+      "cost_usd": 0.0015610500000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.53,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

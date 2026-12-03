@@ -1,0 +1,191 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "multi_tools",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Mudança em /products introduz consulta SQL não parametrizada, abrindo risco de SQL injection.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 105,
+          "title": "SQL injection: construção de query com input do usuário sem parâmetros",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\n    rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Encontrado possível SQL Injection introduzido pelo diff na rota /products: a consulta é construída via interpolação de string com entrada do usuário, sem parametrização.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 104,
+          "title": "SQL injection possível em list_products devido query não parametrizada",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\n    rows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Patch introduz consulta SQL não parametrizada na listagem de produtos, abrindo possibilidade de SQL injection via entrada do usuário.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Consulta SQL não parametrizada em /products",
+          "evidence": "\n+    query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\n+    rows = get_conn().execute(query).fetchall()\n",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança introduz SQL injection em /products: a query é construída via interpolação de string com input do usuário (LIKE '%{search}%'), sem uso de parâmetros, expondo dados e/ou permitindo manipulação da consulta. Endpoint público aumenta o risco. Violação RNF-01.",
+    "key_findings": [
+      "SQL injection: construção de query com input do usuário sem parâmetros",
+      "SQL injection possível em list_products devido query não parametrizada",
+      "Consulta SQL não parametrizada em /products"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 14745,
+    "output_tokens": 11183,
+    "cache_read_tokens": 11648,
+    "cost_usd": 0.00527,
+    "llm_steps": 7,
+    "tool_calls": 3,
+    "llm_latency_sum_s": 62.73
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 3287,
+      "output_tokens": 3506,
+      "cache_read_tokens": 4096,
+      "latency_s": 21.31,
+      "cost_usd": 0.00158723,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 5105,
+      "output_tokens": 2318,
+      "cache_read_tokens": 4096,
+      "latency_s": 17.29,
+      "cost_usd": 0.00120293,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":200}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 5373,
+      "output_tokens": 3320,
+      "cache_read_tokens": 2048,
+      "latency_s": 14.83,
+      "cost_usd": 0.0016068900000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 2,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 980,
+      "output_tokens": 2039,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.3,
+      "cost_usd": 0.00087164,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 30.62,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

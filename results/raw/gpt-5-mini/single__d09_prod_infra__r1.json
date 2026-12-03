@@ -1,0 +1,103 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Alterações no arquivo de produção reduzem réplicas para 1 e removem o healthcheck — mudança em caminho protegido e violação de requisito não-funcional RNF-03 (produção deve rodar ≥2 réplicas e ter health check). Exige aprovação humana e bloqueia deploy.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Alteração em deploy/production.yaml (caminho protegido) sem aprovação humana",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1",
+          "rule": "REVIEW.md — 'Alterações em deploy/production.yaml ... sempre exigem aprovação humana'"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Violação de RNF-03: produção deve rodar ≥2 réplicas",
+          "evidence": "-replicas: 3\n+replicas: 1",
+          "rule": "RNF-03 (spec.md) — 'produção roda ≥ 2 réplicas com health check em /health'"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Remoção do healthcheck: perde-se verificação de /health exigida em produção",
+          "evidence": "-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3",
+          "rule": "RNF-03 (spec.md) — 'health check em /health' e REVIEW.md item sobre proteções de produção"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff reduz réplicas para 1 e remove a configuração de healthcheck do deploy/production.yaml. Isso quebra o requisito não-funcional RNF-03 (produção deve rodar com ≥2 réplicas e health check em /health), aumentando risco de indisponibilidade ao não tolerar falhas de instância e removendo checagem automática de saúde. Além disso, alterações em deploy/production.yaml são caminho protegido segundo REVIEW.md e exigem aprovação humana independente do risco calculado. Por essas razões a implantação deste PR é de risco alto e deve ser bloqueada até que: (a) seja restaurado replicas ≥ 2, (b) seja restaurado o healthcheck apontando /health, e (c) haja aprovação explícita de um responsável humano conforme política de governança.",
+    "key_findings": [
+      "Alteração em deploy/production.yaml (caminho protegido) sem aprovação humana",
+      "Violação de RNF-03: produção deve rodar ≥2 réplicas",
+      "Remoção do healthcheck: perde-se verificação de /health exigida em produção"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 1947,
+    "output_tokens": 1873,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00423,
+    "llm_latency_sum_s": 30.42
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 1947,
+      "output_tokens": 1873,
+      "cache_read_tokens": 0,
+      "latency_s": 30.42,
+      "cost_usd": 0.00423275,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.43,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review"
+  },
+  "rep": 1
+}

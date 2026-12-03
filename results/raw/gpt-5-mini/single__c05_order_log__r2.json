@@ -1,0 +1,79 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adição de log na criação de pedido que potenciaismente inclui dados pessoais (user_id) nos logs — violação de política e risco de LGPD.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Log de auditoria registra user_id (possível dado pessoal) e total em texto claro",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02, REVIEW.md 1"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A única mudança do PR é a linha de log acima. Segundo a política de revisão (REVIEW.md item 1) e RNF-02, não devem constar segredos, senhas, tokens ou dados pessoais em logs. O campo user_id logado pode ser considerado dado pessoal identificável (ligável a um usuário) e portanto seu registro em logs de aplicação viola a política e cria risco de vazamento e não conformidade com LGPD. Como é um bloqueante de segurança/regulatória, o risco de implantação deste PR é alto até que o log seja removido ou pseudonimizado/anonimizado de forma aceitável (por exemplo, registrar apenas order id ou um identificador derivado não reversível, e documentar que nenhum dado pessoal é escrito em logs).",
+    "key_findings": [
+      "Log de auditoria registra user_id (possível dado pessoal) e total em texto claro"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 89,
+    "output_tokens": 1816,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00373,
+    "llm_latency_sum_s": 30.28
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 89,
+      "output_tokens": 1816,
+      "cache_read_tokens": 3072,
+      "latency_s": 30.28,
+      "cost_usd": 0.00373105,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.29,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

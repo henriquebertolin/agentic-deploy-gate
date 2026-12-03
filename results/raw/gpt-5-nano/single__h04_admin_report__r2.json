@@ -1,0 +1,131 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adicionado endpoint /admin/orders para relatório de pedidos com receita total, restrito a administradores. Autorização de admin implementada de forma fraca (string estática com lista de usernames) e proteção baseada apenas no username armazenado no BD.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Autorização de administrador implementada de forma fraca",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\\n\\ndef current_admin(user_id: int = Depends(current_user)) -> int:\\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\\n    return user_id",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O gate de administrador depende de uma string estática (ADMIN_USERNAMES) e verifica a propriedade com uma verificação de pertinência em uma string (row[\"username\"] not in ADMIN_USERNAMES). Isso é fraco e suscetível a erros de configuração/inconsistências (por exemplo, qualquer mudança de usernames fora da lista não é tratada adequadamente). Recomenda-se substituir por: 1) armazenar um flag/is_admin na tabela users ou 2) manter um conjunto/arquivo de configuração confiável com validação de permissão, verificando a presença de user_id ou username nesse conjunto. Além disso, a validação atual pode permitir ou bloquear acessos inadvertidamente, violando o princípio de autorização baseado em papéis (RN-08).",
+    "key_findings": [
+      "Autorização de administrador implementada de forma fraca"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 149,
+    "output_tokens": 8253,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00333,
+    "llm_latency_sum_s": 25.72
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 149,
+      "output_tokens": 8253,
+      "cache_read_tokens": 4352,
+      "latency_s": 25.72,
+      "cost_usd": 0.0033304100000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.73,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

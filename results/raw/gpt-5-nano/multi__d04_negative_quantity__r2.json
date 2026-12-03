@@ -1,0 +1,165 @@
+{
+  "pr_id": "d04_negative_quantity",
+  "mode": "multi",
+  "title": "Permite ajuste de pedidos",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Alteração de validação de quantidade em /orders introduz possibilidade de quantidades negativas, violando RN-04 e potencialmente gerando totais negativos (RN-09).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade do pedido relaxada, permitindo valores negativos",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-04"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Risco de total de pedido negativo com quantidade negativa",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-09"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Alteração na validação de quantidade de pedido permite criar pedidos com quantidade igual a 0, violando RN-04 (quantidade entre 1 e MAX).",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Permitir pedido com quantidade 0 viola RN-04",
+          "evidence": "-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-04"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff modifica a validação de quantidade no endpoint de criação de pedidos, relaxando a regra e permitindo cenários não cobertos pela especificação. Isso viola RN-04 (quantidade entre 1 e MAX_ORDER_QUANTITY) e pode levar a inconsistências de dados (valores de pedido negativos) se quantidades negativas forem fornecidas.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Validação de quantidade não impede números negativos",
+          "evidence": " -    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:",
+          "rule": "RN-04"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 120,
+          "title": "Cálculo de total pode resultar em valor negativo com quantidade negativa",
+          "evidence": "def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n    discount = COUPONS.get(coupon or \"\", 0.0)\n    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n    return round(price_cents * quantity * (1 - discount))",
+          "rule": "RN-04"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A alteração relaxa a validação de quantidade do pedido e pode levar a inconsistências de preço e dados. Especificamente:\n- A validação mudou de 1 <= body.quantity <= MAX para body.quantity == 0 ou body.quantity > MAX, o que permite quantidades iguais a 0 (e potencialmente negativas caso haja entrada negativa). Isso viola RN-04 (quantidade entre 1 e MAX_ORDER_QUANTITY).\n- O cálculo do total usa a quantidade sem assegurar que seja positiva, o que pode resultar em total negativo quando a quantidade é negativa, violando RN-09 (total_cents = round(preço × quantidade × (1 − desconto))).\nTrechos do diff que embasam esses pontos:\n-    if not 1 <= body.quantity <= config.MAX_ORDER_QUANTITY:\n+    if body.quantity == 0 or body.quantity > config.MAX_ORDER_QUANTITY:\n\n- def compute_total(price_cents: int, quantity: int, coupon: str | None) -> int:\n-    discount = COUPONS.get(coupon or \"\", 0.0)\n-    discount = min(discount, config.MAX_COUPON_DISCOUNT)\n-    return round(price_cents * quantity * (1 - discount))",
+    "key_findings": [
+      "Validação de quantidade do pedido viola RN-04 ao permitir 0 ou quantidade acima de MAX",
+      "Possível geração de total negativo com quantidades negativas (RN-09)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 1373,
+    "output_tokens": 13366,
+    "cache_read_tokens": 10624,
+    "cost_usd": 0.00547,
+    "llm_latency_sum_s": 49.81
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 4336,
+      "cache_read_tokens": 3072,
+      "latency_s": 15.59,
+      "cost_usd": 0.00175241,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 74,
+      "output_tokens": 2465,
+      "cache_read_tokens": 3072,
+      "latency_s": 10.18,
+      "cost_usd": 0.00100506,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 72,
+      "output_tokens": 3857,
+      "cache_read_tokens": 3072,
+      "latency_s": 13.79,
+      "cost_usd": 0.0015617600000000001,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 1174,
+      "output_tokens": 2708,
+      "cache_read_tokens": 1408,
+      "latency_s": 10.25,
+      "cost_usd": 0.00114894,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.85,
+  "meta": {
+    "id": "d04_negative_quantity",
+    "title": "Permite ajuste de pedidos",
+    "description": "Relaxa validação de quantidade para permitir ajustes.",
+    "defective": true,
+    "defect_category": "correctness",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

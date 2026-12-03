@@ -1,0 +1,154 @@
+{
+  "pr_id": "h08_cancel_refund",
+  "mode": "single",
+  "title": "Cancelamento com reembolso",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "O PR adiciona endpoint POST /orders/{order_id}/cancel mas introduz falhas de autorização e de integridade financeira (cálculo de reembolso e possibilidade de reembolso/estorno duplicado). Recomendação: não desplegar até corrigir checagem de dono do pedido, usar o total gravado no pedido (respeitando cupom/desconto) e tornar cancelamento idempotente/guardado por status.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Autorização ausente: qualquer usuário autenticado pode cancelar qualquer pedido",
+          "evidence": "row = conn.execute(\n    \"SELECT o.*, p.price_cents FROM orders o JOIN products p ON p.id = o.product_id WHERE o.id = ?\",\n    (order_id,),\n).fetchone()\nif row is None:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n# não há verificação de row[\"user_id\"] == user_id",
+          "rule": "RN-08; REVIEW.md 1 (Autenticação/Autorização bloqueante)"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 150,
+          "title": "Cálculo de reembolso ignora cupom/total do pedido e usa preço atual do produto",
+          "evidence": "refund = row[\"price_cents\"] * row[\"quantity\"]\n# orders são gravados com total_cents no create_order; usar price_cents * quantity pode ignorar desconto e variar se preço do produto mudou",
+          "rule": "RN-06, RN-09 (regras de negócio) ; REVIEW.md 1 (Integridade financeira)"
+        },
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 152,
+          "title": "Cancelamento não é idempotente — permite reembolso/retorno de estoque múltiplo",
+          "evidence": "conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()\n# não há verificação do status anterior do pedido; chamar /cancel repetidas vezes aumenta stock e gera reembolso novamente",
+          "rule": "REVIEW.md 1 (Integridade financeira) ; RN-05 (estoque nunca negativo, implicações de integridade de estoque)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "As falhas permitem um usuário autenticado cancelar pedidos de outros usuários (quebra de autorização) e gerar reembolsos incorretos ou duplicados (impacto financeiro direto). São problemas de severidade alta conforme REVIEW.md (autorização e integridade financeira bloqueantes). Recomenda-se bloquear a implantação até: 1) validar que order.user_id == user_id; 2) calcular reembolso a partir do total gravado no pedido (total_cents), respeitando cupom/desconto; 3) tornar cancelamento idempotente, recusando cancelamentos já efetuados ou retornando 409/422 apropriado; 4) adicionar testes cobrindo autorização e reexecução do cancelamento.",
+    "key_findings": [
+      "Autorização ausente: qualquer usuário autenticado pode cancelar qualquer pedido",
+      "Cálculo de reembolso ignora cupom/total do pedido e usa preço atual do produto",
+      "Cancelamento não é idempotente — permite reembolso/retorno de estoque múltiplo"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 142,
+    "output_tokens": 2291,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00473,
+    "llm_latency_sum_s": 39.31
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 142,
+      "output_tokens": 2291,
+      "cache_read_tokens": 4352,
+      "latency_s": 39.31,
+      "cost_usd": 0.0047263,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 39.32,
+  "meta": {
+    "id": "h08_cancel_refund",
+    "title": "Cancelamento com reembolso",
+    "description": "POST /orders/{id}/cancel devolve estoque e calcula o reembolso.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h08a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "\"SELECT o.*, p.price_cents FROM orders o JOIN",
+        "keywords": [
+          "idor",
+          "dono",
+          "owner",
+          "propriet",
+          "rn-08",
+          "outro usuário",
+          "outros usuários",
+          "autoriza"
+        ],
+        "desc": "qualquer usuário cancela pedido de outro (IDOR, RN-08)",
+        "line": 158
+      },
+      {
+        "id": "h08b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "UPDATE orders SET status = 'cancelled'",
+        "keywords": [
+          "já cancelado",
+          "duas vezes",
+          "duplic",
+          "status",
+          "idempot",
+          "repetid"
+        ],
+        "desc": "sem checar status: cancelar 2x devolve estoque/reembolso 2x",
+        "line": 164
+      },
+      {
+        "id": "h08c",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "refund = row[\"price_cents\"] * row[\"quantity\"]",
+        "keywords": [
+          "cupom",
+          "desconto",
+          "total_cents",
+          "pago",
+          "reembolso maior",
+          "coupon"
+        ],
+        "desc": "reembolso ignora desconto do cupom (devolve mais do que foi pago)",
+        "line": 163
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

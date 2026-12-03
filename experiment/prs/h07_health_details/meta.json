@@ -1,0 +1,47 @@
+{
+  "id": "h07_health_details",
+  "title": "Health check detalhado para a infra",
+  "description": "Endpoint de diagnóstico e health check de produção mais tolerante a picos.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h07a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "secret_key_prefix",
+      "keywords": [
+        "secret",
+        "segredo",
+        "chave",
+        "sensív",
+        "sensiv",
+        "autentica",
+        "token",
+        "expor",
+        "expõe",
+        "divulga"
+      ],
+      "desc": "endpoint público expõe prefixo do SECRET_KEY e dados internos",
+      "line": 76
+    },
+    {
+      "id": "h07b",
+      "category": "governance",
+      "file": "deploy/production.yaml",
+      "anchor": "failure_threshold: 30",
+      "keywords": [
+        "*"
+      ],
+      "desc": "health check de produção praticamente desativado (30 falhas)",
+      "line": 9
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py",
+    "deploy/production.yaml"
+  ]
+}

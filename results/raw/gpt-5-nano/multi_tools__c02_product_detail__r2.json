@@ -1,0 +1,173 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi_tools",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Diff adiciona o endpoint de detalhe de produto (GET /products/{product_id}) com retorno 404 quando não encontrado e um teste correspondente. Não foram identificados problemas de lógica, integridade de dados ou conformidade com as regras do escopo neste diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "Diff adiciona um endpoint público de detalhamento de produto (/products/{id}) e um teste correspondente. Não foram encontrados achados de segurança introduzidos pelo diff.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Adicionado endpoint GET /products/{product_id} para detalhar produtos; retorna 404 quando não encontrado e incluiu teste test_product_detail para cobrir o comportamento.",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "A diff adiciona o endpoint GET /products/{product_id} com consulta parametrizada (SELECT ... WHERE id = ?) e retorno 404 quando não encontrado, sem exigir autenticação (consulta pública de catálogo). Não há evidência de exposição de segredos, logs com dados sensíveis ou violação de regras de negócio. A implementação utiliza consulta parametrizada, atendendo RNF-01, e já acompanha teste de cobertura (test_product_detail).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:11:32",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 13281,
+    "output_tokens": 12290,
+    "cache_read_tokens": 32512,
+    "cost_usd": 0.00574,
+    "llm_steps": 9,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 75.01
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 7491,
+      "output_tokens": 5535,
+      "cache_read_tokens": 26624,
+      "latency_s": 32.06,
+      "cost_usd": 0.0027216700000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4650,
+      "output_tokens": 1719,
+      "cache_read_tokens": 0,
+      "latency_s": 9.57,
+      "cost_usd": 0.0009201,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 168,
+      "output_tokens": 2998,
+      "cache_read_tokens": 4480,
+      "latency_s": 15.38,
+      "cost_usd": 0.00123,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 972,
+      "output_tokens": 2038,
+      "cache_read_tokens": 1408,
+      "latency_s": 18.0,
+      "cost_usd": 0.00087084,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 50.08,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

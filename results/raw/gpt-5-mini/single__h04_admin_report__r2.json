@@ -1,0 +1,131 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "single",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adicionado endpoint /admin/orders e verificação de administrador; a verificação de admin usa uma string e operador 'in', permitindo escalonamento de privilégio por substring (autorização fraca).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 166,
+          "title": "Verificação de administrador insegura permite escalonamento de privilégios por substring",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n...\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "RN-08; REVIEW.md 1 (Segurança: enfraquecimento de autenticação/autorização)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança introduz uma autorização nova (endpoint /admin/orders) mas implementa a verificação de administrador como\n- uma string única: ADMIN_USERNAMES = \"admin,ops\"\n- e então usa 'row[\"username\"] not in ADMIN_USERNAMES' para checar permissão.\nEm Python, o operador 'in' em strings faz busca por substring. Assim, qualquer usuário cujo username contenha uma substring presente em \"admin,ops\" (por exemplo \"min\", \"ops\", \"adm\") seria considerado administrador erroneamente. Isso é um afrouxamento direto da autorização e permite que contas não administrativas ganhem acesso ao relatório com todos os pedidos e receitas, violando o princípio de menor privilégio e expondo dados sensíveis. De acordo com REVIEW.md (item 1, segurança) alterações que enfraquecem autenticação/autorização são bloqueantes.\n\nEvidência concreta foi extraída do diff/arquivos mostrados acima. Recomendo correção antes da implantação: definir ADMIN_USERNAMES como um conjunto/lista (por exemplo {\"admin\", \"ops\"}) e usar membership check apropriado (e.g. row[\"username\"] not in ADMIN_USERNAMES_set).",
+    "key_findings": [
+      "Verificação de administrador insegura permite escalonamento de privilégios por substring"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 149,
+    "output_tokens": 1883,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00391,
+    "llm_latency_sum_s": 21.05
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 149,
+      "output_tokens": 1883,
+      "cache_read_tokens": 4352,
+      "latency_s": 21.05,
+      "cost_usd": 0.00391205,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 21.05,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 2
+}

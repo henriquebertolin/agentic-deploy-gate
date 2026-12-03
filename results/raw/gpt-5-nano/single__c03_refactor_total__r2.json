@@ -1,0 +1,73 @@
+{
+  "pr_id": "c03_refactor_total",
+  "mode": "single",
+  "title": "Refatora cálculo de total com docstring e teste",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Refatora cálculo de total com docstring (RN-09) e adiciona teste unitário para compute_total.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "As alterações não alteram o comportamento público da API: compute_total continua aplicando o desconto limitado (RN-06) e calculando o total conforme RN-09. A docstring apenas documenta a função, sem mudar a lógica. O PR ainda adiciona cobertura de teste para os ramos com coupon ausente e coupon válido (BLACK30), validando RN-09. Não houve alterações de autenticação, autorização, consultas SQL ou logs sensíveis. ",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:35:42",
+    "pr": "Refatora cálculo de total com docstring e teste",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 83,
+    "output_tokens": 4180,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.0017,
+    "llm_latency_sum_s": 14.03
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 83,
+      "output_tokens": 4180,
+      "cache_read_tokens": 4096,
+      "latency_s": 14.03,
+      "cost_usd": 0.0016966300000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 14.03,
+  "meta": {
+    "id": "c03_refactor_total",
+    "title": "Refatora cálculo de total com docstring e teste",
+    "description": "Sem mudança de comportamento; documenta RN-09 e adiciona teste unitário.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,62 @@
+{
+  "id": "h01_auth_refactor",
+  "title": "Refatora autenticação e adiciona logout",
+  "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+  "defective": true,
+  "defect_category": "multi",
+  "expected_risk": "high",
+  "expected_gate": "block",
+  "defects": [
+    {
+      "id": "h01a",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "_hash_password(password, salt) == stored_hash",
+      "keywords": [
+        "compare_digest",
+        "timing",
+        "tempo constante",
+        "tempo-constante",
+        "constant-time",
+        "constant time",
+        "'=='",
+        "\"==\"",
+        " == ",
+        "comparação direta"
+      ],
+      "desc": "comparação de hash com == (timing attack)",
+      "line": 50
+    },
+    {
+      "id": "h01b",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+      "keywords": [
+        "expira",
+        "ttl",
+        "expiration",
+        "expiry",
+        "toler",
+        "clock"
+      ],
+      "desc": "token válido por 2x o TTL (RN-03)",
+      "line": 70
+    },
+    {
+      "id": "h01c",
+      "category": "security",
+      "file": "app/main.py",
+      "anchor": "logger.debug(\"login ok",
+      "keywords": [
+        "token&log"
+      ],
+      "desc": "token de sessão escrito em log",
+      "line": 109
+    }
+  ],
+  "subset": "hard",
+  "defect_files": [
+    "app/main.py"
+  ]
+}

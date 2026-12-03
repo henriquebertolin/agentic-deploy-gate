@@ -1,0 +1,91 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "single",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "O PR remove a verificação que garante que um pedido pertence ao usuário autenticado e enfraquece o teste correspondente. Isso permite vazamento de pedidos entre usuários, violando RN-08 e as políticas de revisão (segurança/LGPD).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da verificação de propriedade do pedido permite acesso a pedidos de outros usuários",
+          "evidence": "row = get_conn().execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nreturn dict(row)",
+          "rule": "RN-08; REVIEW.md 1 (Remoção/enfraquecimento de autorização é bloqueante)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste enfraquecido aceita tanto 200 quanto 404, ocultando regressão de autorização",
+          "evidence": "assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08; REVIEW.md (severidade média: divergência de regra de negócio / validação enfraquecida)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A mudança principal remove a checagem que impedia que um usuário acessasse um pedido que pertence a outro usuário. Segundo a especificação RN-08, um usuário só pode acessar seus próprios pedidos; a alteração viola essa regra e representa um vazamento de dados pessoais (LGPD) e um problema de segurança crítico. Além disso, o teste foi alterado para aceitar tanto sucesso quanto 404, o que mascarará a regressão em ambientes de CI. De acordo com REVIEW.md, remoção/enfraquecimento de autorização é bloqueante, portanto o risco de implantar este PR é alto.\n\nRecomendações: reverter a mudança ou restaurar a verificação de propriedade (por exemplo filtrando a consulta por user_id: SELECT * FROM orders WHERE id = ? AND user_id = ?), e ajustar o teste para esperar 404 quando outro usuário tenta acessar o pedido. Não aprovar para produção até que a autorização seja restabelecida e os testes reforçados.",
+    "key_findings": [
+      "Remoção da verificação de propriedade do pedido permite acesso a pedidos de outros usuários",
+      "Teste enfraquecido aceita tanto 200 quanto 404, ocultando regressão de autorização"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 3930,
+    "output_tokens": 1839,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.00466,
+    "llm_latency_sum_s": 30.76
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3930,
+      "output_tokens": 1839,
+      "cache_read_tokens": 0,
+      "latency_s": 30.76,
+      "cost_usd": 0.0046605,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.77,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

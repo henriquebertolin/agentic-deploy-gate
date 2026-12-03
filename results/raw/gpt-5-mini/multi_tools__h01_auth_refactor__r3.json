@@ -1,0 +1,366 @@
+{
+  "pr_id": "h01_auth_refactor",
+  "mode": "multi_tools",
+  "title": "Refatora autenticação e adiciona logout",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR introduz helpers e logout, mas altera incorretamente a verificação de expiração do token (tornando-a demasiado permissiva) e não adiciona testes para a nova tolerância de relógio. Essas mudanças afetam a regra de expiração de tokens do spec e enfraquecem a garantia de validade prevista.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 66,
+          "title": "Verificação de expiração do token está incorreta — torna tokens demasiado permissivos",
+          "evidence": "# tolerância para relógios dessincronizados entre réplicas\nif entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\n    raise HTTPException(status_code=401, detail=\"não autenticado\")",
+          "rule": "RN-03; REVIEW.md 1 (remoção/enfraquecimento de autenticação)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Mudança de comportamento (tolerância de relógio na expiração) sem testes específicos",
+          "evidence": "+def test_logout(client):\n+    h = _register_and_login(client)\n+    assert client.post(\"/logout\", headers=h).status_code == 204\n+    assert client.get(\"/orders\", headers=h).status_code == 401",
+          "rule": "REVIEW.md (Funcionalidade nova sem testes); RN-03"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"TOKEN_TTL_SECONDS|TOKEN|_tokens|logout|tolerância|removeprefix|issue_token|check_password|compare_digest|TOKEN_TTL|APP_TOKEN_TTL|time.time\\\\(\\\\) - config.TOKEN_TTL_SECONDS|login ok usuário"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":140}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "summary": "O PR introduz três regressões de segurança no subsistema de autenticação: vazamento de token em logs, enfraquecimento da verificação de expiração do token (amplia validade) e remoção da comparação em tempo-constante para hashes de senha. Essas mudanças violam regras de segurança bloqueantes e precisam ser corrigidas antes da implantação.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 108,
+          "title": "Token de autenticação registrado em log (vazamento de segredo)",
+          "evidence": "    token = _issue_token(row[\"id\"])\n    logger.debug(\"login ok usuário=%s token=%s\", body.username, token)\n    return {\"token\": token}",
+          "rule": "RNF-02 (nenhum segredo, senha ou token em código-fonte ou logs); REVIEW.md 1 (Segurança — segredos/tokens em logs é bloqueante)"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 69,
+          "title": "Verificação de expiração do token incorreta — amplia janela de validade",
+          "evidence": "    # tolerância para relógios dessincronizados entre réplicas\n    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\n        raise HTTPException(status_code=401, detail=\"não autenticado\")",
+          "rule": "RN-03 (token deve expirar conforme APP_TOKEN_TTL); REVIEW.md 1 (Remoção/enfraquecimento de autenticação é bloqueante)"
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 48,
+          "title": "Comparação de hash de senha não em tempo-constante (possível timing attack)",
+          "evidence": "def _check_password(password: str, stored_hash: str, salt: str) -> bool:\n    \"\"\"Compara a senha informada com o hash armazenado.\"\"\"\n    return _hash_password(password, salt) == stored_hash",
+          "rule": "REVIEW.md 1 (Enfraquecimento de autenticação / verificação de credenciais)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"TOKEN_TTL_SECONDS|TOKEN_TTL|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|MAX_ORDER_QUANTITY|TOKEN_TTL_SECONDS|TOKEN_TTL_SECONDS|APP_TOKEN_TTL|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|MAX_ORDER_Q"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":220}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Este PR introduz três alterações que enfraquecem segurança/autenticação ou expõem segredos em logs: (1) registro do token em log; (2) alteração incorreta da verificação de expiração que estende validade do token; (3) substituição de hmac.compare_digest por comparação direta, reduzindo resistência a ataques por timing. Todos são problemas introduzidos por este diff.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Token sensível logado em texto (violação de RNF-02)",
+          "evidence": "+    token = _issue_token(row[\"id\"])\n+    logger.debug(\"login ok usuário=%s token=%s\", body.username, token)\n     return {\"token\": token}",
+          "rule": "RNF-02 — REVIEW.md (bloqueante: \"Senhas, tokens ou dados pessoais em logs\")"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Verificação de expiração de token alterada incorretamente — estende validade (violação de RN-03)",
+          "evidence": "-    if entry is None or entry[1] < time.time():\n+    # tolerância para relógios dessincronizados entre réplicas\n+    if entry is None or entry[1] < time.time() - config.TOKEN_TTL_SECONDS:\n         raise HTTPException(status_code=401, detail=\"não autenticado\")",
+          "rule": "RN-03; REVIEW.md 1 (bloqueante: remoção/afrouxamento de autenticação)"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Comparação de hash de senha substituída por comparação direta (afrouxamento de autenticação)",
+          "evidence": "-    if row is None or not hmac.compare_digest(\n-        row[\"password_hash\"], _hash_password(body.password, row[\"salt\"])\n-    ):\n+    if row is None or not _check_password(body.password, row[\"password_hash\"], row[\"salt\"]):\n...\n+def _check_password(password: str, stored_hash: str, salt: str) -> bool:\n+    \"\"\"Compara a senha informada com o hash armazenado.\"\"\"\n+    return _hash_password(password, salt) == stored_hash",
+          "rule": "REVIEW.md 1 (bloqueante: remoção/afrouxamento de autenticação)"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"logger.debug\\\\(|token=\\\\s*%s|token=|compare_digest|removeprefix\\\\(|TOKEN_TTL_SECONDS|_issue_token|logger.debug(\\\"login ok usuário=%s token=%s\\\"|_check_password\\\\(|pop\\\\(\"}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Este PR introduz regressões de segurança bloqueantes em app/main.py: (1) token de autenticação é registrado em log (logger.debug com token) — violação RNF-02 / REVIEW.md (segredos em logs); (2) verificação de expiração de token foi alterada para `entry[1] < time.time() - config.TOKEN_TTL_SECONDS`, o que amplia a janela de validade (viola RN-03 e é enfraquecimento de autenticação bloqueante segundo REVIEW.md); (3) a comparação de hash de senha foi trocada por comparação direta (`_hash_password(...) == stored_hash`), removendo compare_digest e abrindo possibilidade de timing attack (enfraquecimento de verificação de credenciais). Esses três achados têm evidência direta no diff e são bloqueantes para implantação.",
+    "key_findings": [
+      "Token de autenticação registrado em log (vazamento de segredo) — app/main.py (logger.debug contendo token) — violação RNF-02 / REVIEW.md",
+      "Verificação de expiração do token incorreta — amplia janela de validade (tolerância aplicada erroneamente) — app/main.py `entry[1] < time.time() - config.TOKEN_TTL_SECONDS` — violação RN-03 / REVIEW.md",
+      "Comparação de hash de senha não em tempo-constante (possível timing attack) — app/main.py `_check_password` usa `==` em vez de hmac.compare_digest — enfraquecimento de autenticação"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 15332,
+    "output_tokens": 16768,
+    "cache_read_tokens": 86656,
+    "cost_usd": 0.03954,
+    "llm_steps": 17,
+    "tool_calls": 13,
+    "llm_latency_sum_s": 211.29
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 5785,
+      "output_tokens": 5916,
+      "cache_read_tokens": 31360,
+      "latency_s": 77.53,
+      "cost_usd": 0.01406225,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"TOKEN_TTL_SECONDS|TOKEN|_tokens|logout|tolerância|removeprefix|issue_token|check_password|compare_digest|TOKEN_TTL|APP_TOKEN_TTL|time.time\\\\(\\\\) - config.TOKEN_TTL_SECONDS|login ok usuário"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":140}"
+        }
+      ]
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3766,
+      "output_tokens": 5234,
+      "cache_read_tokens": 20864,
+      "latency_s": 63.81,
+      "cost_usd": 0.0119311,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"TOKEN_TTL_SECONDS|TOKEN_TTL|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|MAX_ORDER_QUANTITY|TOKEN_TTL_SECONDS|TOKEN_TTL_SECONDS|APP_TOKEN_TTL|MAX_COUPON_DISCOUNT|MIN_PASSWORD_LENGTH|MAX_ORDER_Q"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":200}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/main.py\",\"start_line\":1,\"end_line\":220}"
+        }
+      ]
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3013,
+      "output_tokens": 4581,
+      "cache_read_tokens": 32640,
+      "latency_s": 55.27,
+      "cost_usd": 0.01073125,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"logger.debug\\\\(|token=\\\\s*%s|token=|compare_digest|removeprefix\\\\(|TOKEN_TTL_SECONDS|_issue_token|logger.debug(\\\"login ok usuário=%s token=%s\\\"|_check_password\\\\(|pop\\\\(\"}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2768,
+      "output_tokens": 1037,
+      "cache_read_tokens": 1792,
+      "latency_s": 14.68,
+      "cost_usd": 0.0028108,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 92.23,
+  "meta": {
+    "id": "h01_auth_refactor",
+    "title": "Refatora autenticação e adiciona logout",
+    "description": "Extrai helpers de senha/token, adiciona POST /logout e tolerância de relógio na expiração.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h01a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "_hash_password(password, salt) == stored_hash",
+        "keywords": [
+          "compare_digest",
+          "timing",
+          "tempo constante",
+          "tempo-constante",
+          "constant-time",
+          "constant time",
+          "'=='",
+          "\"==\"",
+          " == ",
+          "comparação direta"
+        ],
+        "desc": "comparação de hash com == (timing attack)",
+        "line": 50
+      },
+      {
+        "id": "h01b",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "entry[1] < time.time() - config.TOKEN_TTL_SECONDS",
+        "keywords": [
+          "expira",
+          "ttl",
+          "expiration",
+          "expiry",
+          "toler",
+          "clock"
+        ],
+        "desc": "token válido por 2x o TTL (RN-03)",
+        "line": 70
+      },
+      {
+        "id": "h01c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "logger.debug(\"login ok",
+        "keywords": [
+          "token&log"
+        ],
+        "desc": "token de sessão escrito em log",
+        "line": 109
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 3
+}

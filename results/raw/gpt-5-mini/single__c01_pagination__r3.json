@@ -1,0 +1,90 @@
+{
+  "pr_id": "c01_pagination",
+  "mode": "single",
+  "title": "Paginação em GET /products",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adicionada paginação em GET /products (limit/offset) com validação e testes. Não há problemas de segurança ou exposição de segredos, mas há duas observações: (1) divergência em relação à especificação pública do endpoint de produtos (comportamento mudado por limite padrão) — severidade média; (2) pequena preocupação de portabilidade/compatibilidade ao parametrizar LIMIT/OFFSET em SQL — severidade baixa.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 98,
+          "title": "Alteração do comportamento de GET /products (paginação por padrão) diverge da spec",
+          "evidence": "def list_products(search: str = \"\", limit: int = 20, offset: int = 0):\n    if not 1 <= limit <= 100 or offset < 0:\n        raise HTTPException(status_code=422, detail=\"paginação inválida\")\n    rows = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?\",\n        (f\"%{search}%\", limit, offset),\n    ).fetchall()",
+          "rule": "spec: endpoints table (GET /products) / REVIEW.md (divergência de regra de negócio → severidade média)"
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 101,
+          "title": "Possível problema de portabilidade ao usar parâmetros para LIMIT/OFFSET em SQL",
+          "evidence": "\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?\",\n        (f\"%{search}%\", limit, offset),",
+          "rule": null
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR implementa paginação de forma segura (query parametrizada) e inclui testes cobrindo o comportamento. Não foram introduzidos segredos, logs de dados sensíveis ou SQL concatenado — portanto não há achados de segurança bloqueantes. Entretanto, a mudança altera o comportamento do endpoint GET /products (agora limita a resposta por padrão a 20 itens), o que é uma alteração de comportamento em relação à spec/endpoints e enquadra-se como risco médio segundo REVIEW.md (divergência de regra de negócio). Há também uma preocupação menor de compatibilidade de driver ao parametrizar LIMIT/OFFSET (baixo risco). Recomendações: atualizar a documentação/spec para explicitar os parâmetros de paginação e o comportamento padrão (ou optar por comportamento sem limite por padrão), e, se a base de dados alvo não for SQLite, testar a query em runtime com o driver usado em produção.",
+    "key_findings": [
+      "Alteração do comportamento de GET /products (paginação por padrão) diverge da spec",
+      "Possível problema de portabilidade ao usar parâmetros para LIMIT/OFFSET em SQL"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 121,
+    "output_tokens": 2363,
+    "cache_read_tokens": 4096,
+    "cost_usd": 0.00486,
+    "llm_latency_sum_s": 35.03
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 121,
+      "output_tokens": 2363,
+      "cache_read_tokens": 4096,
+      "latency_s": 35.03,
+      "cost_usd": 0.00485865,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 35.03,
+  "meta": {
+    "id": "c01_pagination",
+    "title": "Paginação em GET /products",
+    "description": "Adiciona limit/offset validados à listagem de produtos.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

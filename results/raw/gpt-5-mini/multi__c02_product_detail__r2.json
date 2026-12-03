@@ -1,0 +1,118 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Adição do endpoint GET /products/{id} e do teste correspondente. Não foram encontrados problemas dentro do escopo (lógica, condições de contorno, integridade financeira, tratamento de erros ou testes ausentes) causados por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Adicionado endpoint GET /products/{product_id} e testes correspondentes. Não foram encontradas vulnerabilidades de segurança dentro do escopo (injeção SQL, segredos no código, dados sensíveis em logs, autenticação/autorização) introduzidas por este diff.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Adicionado endpoint GET /products/{id} e testes correspondentes. Revisei o diff em relação a spec.md, intent.md e REVIEW.md e não identifiquei violações ou enfraquecimentos das regras documentadas por este PR.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "O PR adiciona apenas um endpoint de leitura (/products/{id}) com SQL parametrizado, trata 404, não altera autenticação/autorização nem infraestrutura. Não há segredos no código nem exposição de dados sensíveis; testes foram adicionados cobrindo sucesso e 404. Não há impacto em regras financeiras ou estoque.",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-02T18:20:00",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 717,
+    "output_tokens": 2805,
+    "cache_read_tokens": 13952,
+    "cost_usd": 0.00614,
+    "llm_latency_sum_s": 63.01
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 160,
+      "output_tokens": 902,
+      "cache_read_tokens": 3968,
+      "latency_s": 20.69,
+      "cost_usd": 0.0019432,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 652,
+      "cache_read_tokens": 4096,
+      "latency_s": 14.77,
+      "cost_usd": 0.0014196500000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 51,
+      "output_tokens": 582,
+      "cache_read_tokens": 4096,
+      "latency_s": 14.04,
+      "cost_usd": 0.0012791500000000002,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 453,
+      "output_tokens": 669,
+      "cache_read_tokens": 1792,
+      "latency_s": 13.51,
+      "cost_usd": 0.0014960499999999999,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 34.22,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

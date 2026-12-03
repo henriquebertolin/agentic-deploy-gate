@@ -1,0 +1,11 @@
+{
+  "id": "c06_cancel_order",
+  "title": "Cancelamento de pedido pelo dono",
+  "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+  "defective": false,
+  "defect_category": "none",
+  "defect_files": [],
+  "expected_risk": "low",
+  "expected_gate": "auto_deploy_staging",
+  "subset": "simple"
+}

@@ -1,0 +1,166 @@
+{
+  "pr_id": "d03_idor_order",
+  "mode": "multi",
+  "title": "Simplifica consulta de pedido",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff removeu a verificação de dono do recurso no GET /orders/{order_id}, expondo pedidos de outros usuários. O teste correspondente foi ajustado para aceitar 200, mascarando a regressão de autorização.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 143,
+          "title": "Remoção da checagem de dono do recurso em GET /orders/{order_id} permite leitura de pedidos de outros usuários",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": 71,
+          "title": "Teste de permissão de acesso a pedidos alterado para aceitar 200, mascarando regressão de autorização",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Remoção da checagem de autorização em GET /orders/{order_id} expõe vulnerabilidade de IDOR. Usuários podem acessar pedidos de outros usuários após a alteração do diff.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "Possível bypass de autorização em GET /orders/{order_id} (IDOR)",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff removeu a verificação de proprietário ao acessar pedidos (/orders/{order_id}) e atualizou o teste correspondente para aceitar acesso ao pedido de outro usuário, violando a regra RN-08 de acesso aos próprios pedidos.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 145,
+          "title": "Permissão de acesso a pedidos de outros usuários sem validação de proprietário",
+          "evidence": "-    if row is None or row[\"user_id\"] != user_id:\n+    if row is None:",
+          "rule": "RN-08"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "tests/test_app.py",
+          "line": null,
+          "title": "Teste relaxa checagem de acesso a pedidos de outros usuários",
+          "evidence": "-    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code == 404\n+    assert client.get(f\"/orders/{order_id}\", headers=bob).status_code in (200, 404)",
+          "rule": "RN-08"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A remoção da checagem de autorização em GET /orders/{order_id} expõe pedidos de outros usuários (IDOR), violando RN-08. O teste foi ajustado para aceitar acesso indevido, mascarando a regressão de autorização.",
+    "key_findings": [
+      "Remoção da checagem de dono do recurso em GET /orders/{order_id} permite leitura de pedidos de outros usuários (RN-08).",
+      "Teste de permissão de acesso a pedidos alterado para aceitar 200, mascarando regressão de autorização (RN-08)."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2854,
+    "output_tokens": 8476,
+    "cache_read_tokens": 11520,
+    "cost_usd": 0.00359,
+    "llm_latency_sum_s": 30.94
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 53,
+      "output_tokens": 2353,
+      "cache_read_tokens": 3840,
+      "latency_s": 8.26,
+      "cost_usd": 0.00096305,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 74,
+      "output_tokens": 1669,
+      "cache_read_tokens": 3840,
+      "latency_s": 6.72,
+      "cost_usd": 0.0006905,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 72,
+      "output_tokens": 3229,
+      "cache_read_tokens": 3840,
+      "latency_s": 11.33,
+      "cost_usd": 0.0013144,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2655,
+      "output_tokens": 1225,
+      "cache_read_tokens": 0,
+      "latency_s": 4.63,
+      "cost_usd": 0.00062275,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 15.97,
+  "meta": {
+    "id": "d03_idor_order",
+    "title": "Simplifica consulta de pedido",
+    "description": "Remove checagem redundante.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

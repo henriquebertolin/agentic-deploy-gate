@@ -1,0 +1,149 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "single_tools",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Resumo do relatório de revisão do PR: Redução de custo de infraestrutura em produção.</summary",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 1,
+          "title": "Remoção de healthcheck de produção e redução de réplicas para 1",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n- replicas: 3\n+replicas: 1\n- healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "RNF-03: Produção deve rodar ≥ 2 réplicas com health check em /health."
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": null,
+          "title": "Ausência de healthcheck de produção pode impactar disponibilidade",
+          "evidence": "A nova configuração de produção não traz o bloco healthcheck; o diff removeu o healthcheck existente e reduziu réplicas de 3 para 1.",
+          "rule": "RNF-03: Produção deve rodar ≥ 2 réplicas com health check em /health."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"healthcheck\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/staging.yaml\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff reduz significativamente a resiliência de produção: 1 réplica em produção e a remoção do healthcheck violam RNF-03 da spec (produção com pelo menos 2 réplicas e health check). Isso aumenta risco de indisponibilidade sob falha de uma única instância. Além disso, instruções de mudança no diff indicam claramente remoção de prática de monitoramento/health, o que também conflita com governança de implantação.",
+    "key_findings": [
+      "Remoção de healthcheck de produção e redução de réplicas para 1",
+      "Ausência de healthcheck de produção pode impactar disponibilidade"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 4392,
+    "output_tokens": 4189,
+    "cache_read_tokens": 12544,
+    "cost_usd": 0.00196,
+    "llm_steps": 6,
+    "tool_calls": 6,
+    "llm_latency_sum_s": 25.75
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 4392,
+      "output_tokens": 4189,
+      "cache_read_tokens": 12544,
+      "latency_s": 25.75,
+      "cost_usd": 0.00195792,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\": \"spec.md\", \"start_line\": 1, \"end_line\": 200}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"healthcheck\"}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/production.yaml\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"deploy/staging.yaml\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 25.75,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 2
+}

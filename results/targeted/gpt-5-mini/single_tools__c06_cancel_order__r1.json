@@ -1,0 +1,129 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single_tools",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint POST /orders/{id}/cancel que permite ao dono cancelar pedido e restaurar estoque. Encontrei um risco de integridade (condição de corrida que pode duplicar restituição de estoque) e uma divergência em relação à especificação (endpoint novo não documentado).",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Condição de corrida possível: cancelamento não é feito atomically — risco de restaurar o estoque múltiplas vezes",
+          "evidence": "row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\nif row is None or row[\"user_id\"] != user_id:\n    raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\nif row[\"status\"] == \"cancelled\":\n    raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\nconn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\nconn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\nconn.commit()",
+          "rule": "REVIEW.md — Integridade de dados (O que é bloqueante, item 2). Justificativa: a lógica lê o status e depois executa updates em passos separados sem garantia atômica. Dois pedidos de cancelamento concorrentes podem passar no check e executar ambos os updates, incrementando o stock duas vezes e corrompendo o inventário."
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 153,
+          "title": "Novo endpoint /orders/{id}/cancel não consta na spec/v1 (divergência de API)",
+          "evidence": "@app.post(\"/orders/{order_id}/cancel\")\ndef cancel_order(order_id: int, user_id: int = Depends(current_user)):\n    ...",
+          "rule": "docs/spec.md — Endpoints list. Observação: a especificação fornecida (docs/spec.md) não inclui um endpoint para cancelar pedidos; mudanças de API sem atualização da spec podem causar surpresa para clientes e requerem revisão de negócio (RN: divergência de spec)."
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order\\\\(|/orders/.*/cancel|status = 'cancelled'|'cancelled'|UPDATE orders SET status = 'cancelled'|products SET stock = stock \\\\+ \\\\?|ORDER BY id\\\".*cancel|test_cancel_order|status\\"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz um risco de integridade de dados de severidade alta: a restauração do estoque é feita em passos separados e pode ser aplicada mais de uma vez em caso de requisições concorrentes, levando a contagem de estoque incorreta (impacto direto nas operações e vendas). Há também uma divergência de spec (endpoint novo) que é de severidade média. Devido ao potencial impacto operacional e financeiro, classifico o risco global como high até que a condição de corrida seja mitigada e a mudança de API seja aprovada/registrada na spec.",
+    "key_findings": [
+      "Condição de corrida possível: cancelamento não é feito atomically — risco de restaurar o estoque múltiplas vezes",
+      "Novo endpoint /orders/{id}/cancel não consta na spec/v1 (divergência de API)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 5183,
+    "output_tokens": 2762,
+    "cache_read_tokens": 22912,
+    "cost_usd": 0.00739,
+    "llm_steps": 5,
+    "tool_calls": 4,
+    "llm_latency_sum_s": 39.73
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 5183,
+      "output_tokens": 2762,
+      "cache_read_tokens": 22912,
+      "latency_s": 39.73,
+      "cost_usd": 0.00739255,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 5,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/config.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "grep",
+          "args": "{\"pattern\":\"cancel_order\\\\(|/orders/.*/cancel|status = 'cancelled'|'cancelled'|UPDATE orders SET status = 'cancelled'|products SET stock = stock \\\\+ \\\\?|ORDER BY id\\\".*cancel|test_cancel_order|status\\"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 39.92,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 1
+}

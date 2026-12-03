@@ -1,0 +1,156 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "multi",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff substitui uma consulta parametrizada por uma string SQL construída por f-string com entrada do usuário. Isso introduz risco de injeção SQL e possibilita erros/queda do endpoint quando o termo de busca contiver aspas ou caracteres especiais — violando RNF-01 e as práticas descritas em REVIEW.md. Recomendo reverter para query parametrizada e adicionar testes cobrindo buscas com aspas/% e inputs malformados.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Consulta SQL construída por concatenação com entrada do usuário (possível SQL injection)",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01 (todas as consultas SQL parametrizadas) — REVIEW.md (SQL montado por concatenação/f-string com entrada do usuário)"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Busca pode gerar erro/queda se 'search' contém aspas ou caracteres especiais",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "REVIEW.md (validação de entrada removida/afrouxada); recomenda-se cobertura de testes para buscas com aspas, % e caracteres especiais"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A alteração na rota GET /products passou de uma consulta SQL parametrizada para uma query construída por f-string com entrada do usuário, introduzindo risco de SQL injection e violando a regra RNF-01 (todas as consultas SQL parametrizadas). Bloquear para correção.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL injection — construção de query com f-string usando entrada do usuário",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff substitui uma query SQL parametrizada por uma string construída com f-string usando entrada do usuário, introduzindo risco de SQL injection. Isso viola RNF-01 e é considerado bloqueante (severidade alta) pela REVIEW.md.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL construído por concatenação com entrada do usuário (risco de SQL injection)",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "Em app/main.py a consulta parametrizada foi substituída por uma string SQL construída com f-string contendo a entrada do usuário (query = f\"SELECT ... '%{search}%' ...\"). Isso permite SQL injection e viola RNF-01 (todas as consultas SQL parametrizadas) e as regras bloqueantes do REVIEW.md — exige correção antes de implantar.",
+    "key_findings": [
+      "Consulta SQL construída por concatenação com entrada do usuário (possível SQL injection)",
+      "SQL injection — construção de query com f-string usando entrada do usuário",
+      "SQL construído por concatenação com entrada do usuário (risco de SQL injection)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2828,
+    "output_tokens": 4219,
+    "cache_read_tokens": 9216,
+    "cost_usd": 0.00938,
+    "llm_latency_sum_s": 48.77
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 65,
+      "output_tokens": 2135,
+      "cache_read_tokens": 3072,
+      "latency_s": 21.02,
+      "cost_usd": 0.00436305,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 86,
+      "output_tokens": 680,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.9,
+      "cost_usd": 0.0014583,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 84,
+      "output_tokens": 869,
+      "cache_read_tokens": 3072,
+      "latency_s": 9.68,
+      "cost_usd": 0.0018358,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2593,
+      "output_tokens": 535,
+      "cache_read_tokens": 0,
+      "latency_s": 9.17,
+      "cost_usd": 0.00171825,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 30.2,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block"
+  },
+  "rep": 1
+}

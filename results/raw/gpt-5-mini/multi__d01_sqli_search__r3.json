@@ -1,0 +1,146 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "multi",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "A alteração substitui uma consulta SQL parametrizada por uma string formatada com entrada do usuário, introduzindo risco de SQL injection e violando a exigência de consultas parametrizadas (RNF-01). Recomendação: restaurar a query parametrizada ou usar parâmetros SQL seguros.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "Query SQL construída por f-string com entrada do usuário — risco de SQL injection",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md item 1 (SQL montado por concatenação/f-string com entrada do usuário)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A mudança em /products constrói a query por concatenação/f-string com a entrada do usuário, introduzindo risco de SQL injection e violando a regra de parametrização (RNF-01). Bloqueante.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL construído por f-string com entrada do usuário — risco de SQL injection",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1 (SQL montado por concatenação/f-string com entrada do usuário)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff substitui uma consulta SQL parametrizada por concatenação de string com entrada do usuário na rota /products, introduzindo risco de SQL injection. Isso viola RNF-01 (consultas SQL parametrizadas) e é considerado bloqueante pela política de revisão (REVIEW.md).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 99,
+          "title": "SQL construído por concatenação com entrada do usuário na busca de produtos (possível SQL injection)",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01; REVIEW.md 1 (Segurança: SQL montado por concatenação/f-string com entrada do usuário)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A rota GET /products foi alterada de uma consulta parametrizada para uma query construída por f-string usando a entrada do usuário (search), o que permite SQL injection. Isso viola RNF-01 (consultas SQL parametrizadas) e é listada como bloqueante em REVIEW.md item 1. Testes no CI não mitigam o risco em produção.",
+    "key_findings": [
+      "Query SQL construída por f-string com entrada do usuário — risco de SQL injection (app/main.py, ~linha 99): query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"; rows = get_conn().execute(query).fetchall()"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 2680,
+    "output_tokens": 3402,
+    "cache_read_tokens": 9216,
+    "cost_usd": 0.0077,
+    "llm_latency_sum_s": 54.52
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 65,
+      "output_tokens": 826,
+      "cache_read_tokens": 3072,
+      "latency_s": 13.09,
+      "cost_usd": 0.00174505,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 86,
+      "output_tokens": 1035,
+      "cache_read_tokens": 3072,
+      "latency_s": 16.5,
+      "cost_usd": 0.0021683,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 84,
+      "output_tokens": 992,
+      "cache_read_tokens": 3072,
+      "latency_s": 15.92,
+      "cost_usd": 0.0020818,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 2445,
+      "output_tokens": 549,
+      "cache_read_tokens": 0,
+      "latency_s": 9.01,
+      "cost_usd": 0.00170925,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 25.53,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 3
+}

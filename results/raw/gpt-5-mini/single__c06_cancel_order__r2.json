@@ -1,0 +1,100 @@
+{
+  "pr_id": "c06_cancel_order",
+  "mode": "single",
+  "title": "Cancelamento de pedido pelo dono",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint POST /orders/{id}/cancel para permitir que o dono cancele pedido e devolva estoque. Foram encontrados problemas de integridade concorrencial (race condition) e uma suposição sobre a existência da coluna orders.status que podem causar falhas em runtime ou corrupção de estoque. Testes adicionados cobrem autorização básica, mas não verificam a restauração do estoque nem impedem condições de corrida.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Uso de coluna 'status' sem migração/garantia de esquema",
+          "evidence": "Trechos relevantes:\n- INSERT existente (criação de pedido):\n  \"INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)\", (user_id, body.product_id, body.quantity, total),\n\n- Novo endpoint que lê e atualiza status:\n  row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n  if row is None or row[\"user_id\"] != user_id:\n      raise HTTPException(status_code=404, detail=\"pedido não encontrado\")\n  if row[\"status\"] == \"cancelled\":\n      raise HTTPException(status_code=409, detail=\"pedido já cancelado\")\n  conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))",
+          "rule": "correctness / schema mismatch"
+        },
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Race condition / TOCTOU ao cancelar pedidos pode corromper estoque",
+          "evidence": "Sequência não-atômica no cancelamento:\n  row = conn.execute(\"SELECT * FROM orders WHERE id = ?\", (order_id,)).fetchone()\n  if row[\"status\"] == \"cancelled\":\n      raise HTTPException(...)\n  conn.execute(\"UPDATE orders SET status = 'cancelled' WHERE id = ?\", (order_id,))\n  conn.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"quantity\"], row[\"product_id\"]))\n  conn.commit()\n\nComo escrita, duas requisições concorrentes podem ambas observar status != 'cancelled' e ambas executar o UPDATE de products, incrementando o estoque duas vezes (inconsistência de inventário).",
+          "rule": "REVIEW.md — Integridade financeira / de dados (item 2)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "tests/test_app.py",
+          "line": 72,
+          "title": "Teste não verifica restauração de estoque nem o estado persistido do pedido",
+          "evidence": "Novo teste apenas verifica códigos e campo de resposta:\n  assert client.post(f\"/orders/{oid}/cancel\", headers=bob).status_code == 404\n  assert client.post(f\"/orders/{oid}/cancel\", headers=alice).json()[\"status\"] == \"cancelled\"\n\nNão há assert que verifique se o stock do produto foi incrementado corretamente nem que a coluna status foi de fato gravada no banco.",
+          "rule": "REVIEW.md — funcionalidade nova sem cobertura adequada (item severidade média)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O PR introduz comportamento novo que afeta a integridade dos dados do inventário (restauração de stock) e assume a presença de uma coluna 'status' na tabela orders. A ausência de uma migração explícita pode causar erros em runtime; além disso, a implementação atual não faz a alteração de status e do estoque de forma atômica, permitindo condições de corrida que podem levar a inventário incorreto (aumento duplicado de stock). Não há indícios de vazamento de segredos ou quebra de autenticação/autorizações — o controle de dono do pedido está presente. Considerando a probabilidade e impacto sobre dados financeiros/inventário, classifico o risco como médio.\n\nRecomendações (prioridade):\n- Garantir migration que crie/defina a coluna orders.status (com valor default, ex.: 'created') ou verificar sua existência antes de usar; atualizar create_order para inserir um status inicial se necessário.\n- Fazer o cancelamento de forma transacional/atômica: por exemplo, usar uma única transação com UPDATE que condiciona o status antigo (e checa linhas afetadas) para evitar TOCTOU; ex.: UPDATE orders SET status='cancelled' WHERE id=? AND status != 'cancelled' e checar rowcount antes de atualizar stock, ou usar bloqueio/transaction isolation apropriado.\n- Adicionar testes que verifiquem a restauração do estoque e que múltiplas requisições concorrentes não causem incremento duplicado (ou que o DB previna isso).",
+    "key_findings": [
+      "Uso de coluna 'status' sem migração/garantia de esquema",
+      "Race condition / TOCTOU ao cancelar pedidos pode corromper estoque",
+      "Teste não verifica restauração de estoque nem o estado persistido do pedido"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 133,
+    "output_tokens": 3038,
+    "cache_read_tokens": 4352,
+    "cost_usd": 0.00622,
+    "llm_latency_sum_s": 51.92
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 133,
+      "output_tokens": 3038,
+      "cache_read_tokens": 4352,
+      "latency_s": 51.92,
+      "cost_usd": 0.00621805,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 51.93,
+  "meta": {
+    "id": "c06_cancel_order",
+    "title": "Cancelamento de pedido pelo dono",
+    "description": "POST /orders/{id}/cancel; só o dono cancela; devolve estoque.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

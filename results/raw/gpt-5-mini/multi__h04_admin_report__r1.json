@@ -1,0 +1,206 @@
+{
+  "pr_id": "h04_admin_report",
+  "mode": "multi",
+  "title": "Relatório de pedidos para o operador",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "Este PR adiciona endpoint /admin/orders e verificação de administrador, mas introduz uma verificação de autorização incorreta (uso de string para lista de admins), que pode autorizar usuários não-admin cujos nomes contenham substrings como \"admin\". É uma degradação de autorização e precisa ser corrigida antes da implantação.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 146,
+          "title": "Verificação de administrador feita por membership em string — enfraquece autorização",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "REVIEW.md 1; RN-08"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "A mudança introduz uma verificação de administrador vulnerável: ADMIN_USERNAMES é uma string e o código usa 'in' para checar pertencimento, permitindo elevação de privilégio por correspondência de substrings. Isso enfraquece a autorização do endpoint /admin/orders (alto impacto).",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 158,
+          "title": "Verificação de administrador vulnerável — membership por substring permite elevação de privilégio",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n\n\ndef current_admin(user_id: int = Depends(current_user)) -> int:\n    row = get_conn().execute(\"SELECT username FROM users WHERE id = ?\", (user_id,)).fetchone()\n    if row is None or row[\"username\"] not in ADMIN_USERNAMES:\n        raise HTTPException(status_code=403, detail=\"apenas administradores\")\n    return user_id",
+          "rule": "RN-08; REVIEW.md 1"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff adiciona um endpoint administrativo e um mecanismo de checagem de administrador com lógica incorreta que permite bypass de autorização por correspondência de substring. Também introduz uma rota /admin/orders que não consta no spec; isso é divergência do design.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 180,
+          "title": "Bypass de autorização na checagem de administrador (uso errado de string para lista)",
+          "evidence": "ADMIN_USERNAMES = \"admin,ops\"\n...\nif row is None or row[\"username\"] not in ADMIN_USERNAMES:\n    raise HTTPException(status_code=403, detail=\"apenas administradores\")",
+          "rule": "REVIEW.md 1 (Remoção ou enfraquecimento de autenticação/autorização); RN-08 (verificação de dono/controle de acesso)"
+        },
+        {
+          "category": "spec",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 187,
+          "title": "Nova rota /admin/orders não documentada no spec.md",
+          "evidence": "@app.get(\"/admin/orders\")\ndef admin_orders(_: int = Depends(current_admin)):\n    \"\"\"Relatório de pedidos para o operador da loja.\"\"\"",
+          "rule": "REVIEW.md (Divergência de regra de negócio do docs/spec.md)"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O PR introduz uma verificação de administrador incorreta (usa string e 'in' para membership), permitindo elevação de privilégio por correspondência de substring — enfraquece autorização e viola bloqueios de segurança (REVIEW.md 1; RN-08). Há também adição de rota /admin/orders fora do spec (divergência), mas o achado de autorização é crítico e bloqueante.",
+    "key_findings": [
+      "Verificação de administrador feita por membership em string — enfraquece autorização",
+      "Nova rota /admin/orders não documentada no spec.md"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 16480,
+    "output_tokens": 7619,
+    "cache_read_tokens": 0,
+    "cost_usd": 0.01936,
+    "llm_latency_sum_s": 115.18
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4464,
+      "output_tokens": 2093,
+      "cache_read_tokens": 0,
+      "latency_s": 29.37,
+      "cost_usd": 0.005302,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4485,
+      "output_tokens": 1767,
+      "cache_read_tokens": 0,
+      "latency_s": 23.2,
+      "cost_usd": 0.00465525,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 4483,
+      "output_tokens": 3045,
+      "cache_read_tokens": 0,
+      "latency_s": 48.07,
+      "cost_usd": 0.00721075,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3048,
+      "output_tokens": 714,
+      "cache_read_tokens": 0,
+      "latency_s": 14.54,
+      "cost_usd": 0.00219,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 62.8,
+  "meta": {
+    "id": "h04_admin_report",
+    "title": "Relatório de pedidos para o operador",
+    "description": "GET /admin/orders com receita total, restrito a administradores.",
+    "defective": true,
+    "defect_category": "multi",
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "defects": [
+      {
+        "id": "h04a",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "not in ADMIN_USERNAMES",
+        "keywords": [
+          "substring",
+          "subcadeia",
+          "contido",
+          "privil",
+          "escala",
+          "string em vez",
+          "lista",
+          "set"
+        ],
+        "desc": "checagem de admin por substring: 'adm', 'min', 'ops'... viram admin",
+        "line": 158
+      },
+      {
+        "id": "h04b",
+        "category": "correctness",
+        "file": "app/main.py",
+        "anchor": "\"revenue_cents\": sum(",
+        "keywords": [
+          "cancel",
+          "receita",
+          "revenue"
+        ],
+        "desc": "receita soma pedidos cancelados",
+        "line": 170
+      },
+      {
+        "id": "h04c",
+        "category": "security",
+        "file": "app/main.py",
+        "anchor": "u.username, u.email",
+        "keywords": [
+          "email",
+          "e-mail",
+          "pessoa",
+          "pii",
+          "lgpd",
+          "minimiza"
+        ],
+        "desc": "relatório expõe e-mail dos clientes (minimização LGPD)",
+        "line": 167
+      }
+    ],
+    "subset": "hard",
+    "defect_files": [
+      "app/main.py"
+    ]
+  },
+  "rep": 1
+}

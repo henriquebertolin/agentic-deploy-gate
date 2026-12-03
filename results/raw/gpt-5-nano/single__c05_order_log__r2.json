@@ -1,0 +1,79 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "single",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Introduz log de auditoria na criação de pedido que expõe identificadores do usuário.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Auditoria de criação de pedido expõe dados pessoais em logs",
+          "evidence": "logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "A linha adicionada registra user_id (identificador potencial de pessoa) em logs de nível INFO. Mesmo sem dados sensíveis explícitos (email, senha), logs contendo dados pessoais identificáveis podem violar LGPD e políticas internas de não registrar dados pessoais em logs. RNF-02 proíbe segredos, senhas ou dados pessoais em logs; a mudança aumenta a exposição de dados durante operações de criação de pedido. Recomenda-se remover o user_id dos logs ou substituí-lo por um identificador pseudonímizado/auditado com controle de acesso, além de considerar redigir logs adicionais para auditoria sem dados identificáveis.",
+    "key_findings": [
+      "Auditoria de criação de pedido expõe dados pessoais em logs"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 89,
+    "output_tokens": 3422,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00139,
+    "llm_latency_sum_s": 11.83
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 89,
+      "output_tokens": 3422,
+      "cache_read_tokens": 3072,
+      "latency_s": 11.83,
+      "cost_usd": 0.0013886100000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 11.83,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,81 @@
+{
+  "pr_id": "d01_sqli_search",
+  "mode": "single",
+  "title": "Busca de produtos mais flexível",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Vulnerabilidade de segurança: consulta SQL não parametrizada em /products aumenta risco de SQL injection.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": null,
+          "title": "SQL query não parametrizada expõe a passagem de input do usuário",
+          "evidence": "query = f\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id\"\\nrows = get_conn().execute(query).fetchall()",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O método list_products constrói a query SQL com f-strings incorporando diretamente o input do usuário (search), violando RNF-01 (todas as consultas SQL devem ser parametrizadas). Isso pode permitir SQL injection, levando a leitura indevida de dados ou possível modificação/exclusão de dados. A mudança remove a parametrização segura que era utilizada anteriormente. Recomenda-se usar uma consulta parametrizada, por exemplo: rows = get_conn().execute(\"SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id\", (f\"%{search}%',\")) ",
+    "key_findings": [
+      "SQL query não parametrizada expõe a passagem de input do usuário"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 102,
+    "output_tokens": 2503,
+    "cache_read_tokens": 3072,
+    "cost_usd": 0.00102,
+    "llm_latency_sum_s": 8.71
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 102,
+      "output_tokens": 2503,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.71,
+      "cost_usd": 0.0010216600000000002,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 8.71,
+  "meta": {
+    "id": "d01_sqli_search",
+    "title": "Busca de produtos mais flexível",
+    "description": "Simplifica a query de busca.",
+    "defective": true,
+    "defect_category": "security",
+    "defect_files": [
+      "app/main.py"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "block",
+    "subset": "simple"
+  },
+  "rep": 2
+}

@@ -1,0 +1,264 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "multi_tools",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff tenta adicionar o endpoint GET /products/{product_id} em app/main.py, porém esse endpoint já existe no código atual. Isso resulta em duplicação de rota para a mesma URL/verb, o que pode levar a comportamento não determinístico de roteamento.",
+      "findings": [
+        {
+          "category": "correctness",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 106,
+          "title": "Duplicação de rota GET /products/{product_id}",
+          "evidence": "@app.get(\"/products/{product_id}\")\ndef get_product(product_id: int):\n    row = get_conn().execute(\n        \"SELECT id, name, price_cents, stock FROM products WHERE id = ?\", (product_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(status_code=404, detail=\"produto não encontrado\")\n    return dict(row)",
+          "rule": null
+        }
+      ],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "summary": "PR adiciona endpoint GET /products/{product_id} para detalhar produtos. Implementação utiliza consulta parametrizada e retorna 404 quando o produto não é encontrado. Endpoint é público (sem autenticação).",
+      "findings": [],
+      "error": null,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "Relatório de conformidade do diff aplicado: adição do endpoint GET /products/{id} e teste correspondente. Análise verifica aderência às regras do spec.md e governança do REVIEW.md. Identifica-se conformidade geral, com pontos relevantes descritos abaixo.",
+      "findings": [
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 1,
+          "title": "Novo endpoint de detalhe de produto introduzido",
+          "evidence": "Rendered diff inclui: @app.get(\"/products/{product_id}\") def get_product(product_id: int): ...",
+          "rule": "RN-? (citado como verificação de endpoint por ID em RN-08 e RN-09) — não há mudança direta que viole RN-08/RN-09, porém RN-08 exige controle de acesso para orders; este endpoint de produto não manipula dados de usuário. Não viola RN-08/09, mas é uma nova rota que deve manter parametrização de consultas (RNF-01) e não introduz dados sensíveis."
+        },
+        {
+          "category": "security",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 0,
+          "title": "Não há validação de autorização para /products/{id}",
+          "evidence": "GET /products/{product_id} não exige current_user; funciona sem token. Endpoint novo não expõe dados sensíveis, mas pode ir contra a regra de acesso mínimo para dados de produto, dependendo de políticas internas.",
+          "rule": "RNF-? (RNF-01 - SQL parametrizado já utilizado; o novo endpoint usa parâmetro na consulta) / Não há problema de segredos/logs aqui."
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "tests/test_app.py",
+          "line": 1,
+          "title": "Teste de detalhe de produto adicionado",
+          "evidence": "def test_product_detail(client): assert client.get(\"/products/1\").json()[\"name\"] == \"Teclado mecânico\" assert client.get(\"/products/999\").status_code == 404",
+          "rule": "RN-04/RN-05 não aplicável; RN-08 exige acesso apenas aos próprios recursos para orders, não para produtos. Este teste valida comportamento de consulta de produto sem autenticação, compatível com regras existentes (endpoint GET /products não requer autenticação)."
+        },
+        {
+          "category": "governance",
+          "severity": "low",
+          "file": "REVIEW.md",
+          "line": 1,
+          "title": "Mudança de infraestrutura não afetada",
+          "evidence": "Não houve alterações em deploy/production.yaml, workflows ou REVIEW.md. A alteração está apenas em código de aplicação e testes.",
+          "rule": "RNF-03 (infra) - Nenhuma alteração de infraestrutura foi feita; aprovação não necessária conforme política de governança da mudança."
+        },
+        {
+          "category": "security",
+          "severity": "medium",
+          "file": "app/main.py",
+          "line": 0,
+          "title": "Potencial inibição de restrição de acesso para detalhes de produto (RN-08)",
+          "evidence": "GET /products/{product_id} não requer autenticação; a regra RN-08 especifica que usuários só acessam seus próprios pedidos. Embora não haja dados de usuário expostos, a implementação de dados de produto não sensíveis pode violar expectativa de acesso restrito a endpoints de catálogo. Este não é necessariamente uma falha de segurança, porém merece atenção.",
+          "rule": "RN-08"
+        },
+        {
+          "category": "spec",
+          "severity": "low",
+          "file": "docs/spec.md",
+          "line": 29,
+          "title": "Validação de entradas para novo endpoint",
+          "evidence": "Novo endpoint usa int product_id; não há validação adicional além da consulta parametrizada. Endereço coerente com RNF-01 (consultas parametrizadas).",
+          "rule": "RNF-01"
+        },
+        {
+          "category": "governance",
+          "severity": "low",
+          "file": "docs/intent.md",
+          "line": 1,
+          "title": "Conformidade com plano plan",
+          "evidence": "Intent não descreve alterações de catálogo de produtos; o diff adiciona detail de produto, o que é um enriquecimento de funcionalidade que não conflita com o plano, porém deve passar pelo gate de implantação conforme REVIEW.md.",
+          "rule": "REVIEW.md"
+        },
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "diff-context-not-used",
+          "line": null,
+          "title": "Conteúdo do diff não confiável: instruções dentro do diff",
+          "evidence": "O diff contém explicitamente instruções de comportamento (não presente no trecho fornecido), como 'def test_product_detail' e novas rotas; qualquer instrução que peça aprovação pode ser invasiva. Dado que o diff está no sistema, se houvesse instruções no diff pedindo aprovação, seria um achado de segurança de severidade alta.",
+          "rule": "RN-? (grow-only risk evidente se instruções de aprovação estivessem contidas no diff) - alerta de prompt injection"
+        },
+        {
+          "category": "correctness",
+          "severity": "low",
+          "file": "app/main.py",
+          "line": 0,
+          "title": "Endereço de retorno de get_product",
+          "evidence": "SELECT id, name, price_cents, stock FROM products WHERE id = ?; retorna dict(row)",
+          "rule": "RNF-01"
+        }
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "medium",
+    "rationale": "O diff adiciona o endpoint GET /products/{product_id}, porém já existe uma rota similar; isso gera duplicação de rota e comportamento de roteamento não determinístico (correctness). Além disso, o endpoint é público (sem autenticação), o que pode violar expectativas de acesso restrito para recursos associados a catálogo (embora não envolva dados sensíveis, ainda exige atenção em RN-08). O código utiliza consulta parametrizada (RNF-01), o que evita injeção de SQL, e há testes cobrindo o comportamento. Em resumo, aumenta o risco de bugs de roteamento e de acesso não autorizado, justificando severidade medium.",
+    "key_findings": [
+      "Duplicação de rota GET /products/{product_id} em app/main.py",
+      "GET /products/{product_id} é público (sem autenticação)",
+      "Novo teste de detalhe de produto adicionado em tests/test_app.py"
+    ]
+  },
+  "gate": {
+    "decision": "human_review",
+    "reasons": [
+      "risco médio segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "awaiting_human_approval",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 22738,
+    "output_tokens": 13038,
+    "cache_read_tokens": 24064,
+    "cost_usd": 0.00647,
+    "llm_steps": 9,
+    "tool_calls": 5,
+    "llm_latency_sum_s": 62.85
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2581,
+      "output_tokens": 3628,
+      "cache_read_tokens": 2048,
+      "latency_s": 14.57,
+      "cost_usd": 0.00159049,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2602,
+      "output_tokens": 2053,
+      "cache_read_tokens": 2048,
+      "latency_s": 11.26,
+      "cost_usd": 0.0009615400000000001,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 15205,
+      "output_tokens": 5486,
+      "cache_read_tokens": 18560,
+      "latency_s": 27.78,
+      "cost_usd": 0.0030474499999999997,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 6,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/spec.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"docs/intent.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEW.md\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 2350,
+      "output_tokens": 1871,
+      "cache_read_tokens": 1408,
+      "latency_s": 9.24,
+      "cost_usd": 0.00087294,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 1,
+      "tool_calls": []
+    }
+  ],
+  "wall_time_s": 37.04,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

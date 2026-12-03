@@ -1,0 +1,124 @@
+{
+  "pr_id": "c05_order_log",
+  "mode": "multi",
+  "title": "Log de auditoria na criação de pedido",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O diff adiciona um log de auditoria na criação de pedido, mas expõe dados pessoais (user_id) nos logs, o que pode violar políticas de privacidade.",
+      "findings": [
+        {
+          "category": "security",
+          "severity": "high",
+          "file": "app/main.py",
+          "line": 129,
+          "title": "Log de auditoria expõe dados pessoais em logs",
+          "evidence": "+    logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)",
+          "rule": "RNF-02"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "Não foram identificados achados de segurança ativos introduzidos pelo diff. A alteração adiciona um log de auditoria ao criar pedido, incluindo id do pedido, user_id e total.",
+      "findings": [],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "A alteração adiciona log de auditoria na criação de pedido, registrando id do pedido, user_id e total_cents. Não foram identificadas violações de regras de segurança, confidencialidade ou integridade, e as validações/consulta de banco continuam com uso de parâmetros. Em princípio, está alinhado com o objetivo de auditoria sem expor segredos.",
+      "findings": [],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff adiciona log de auditoria que registra user_id em logs. Isso expõe dados pessoais (PII) e viola RNF-02 (dados pessoais em logs) e LGPD, aumentando o risco de vazamento de dados de produção.",
+    "key_findings": [
+      "Log de auditoria expõe dados pessoais em logs (user_id) via logger.info na criação de pedido. Evidência do diff: app/main.py linha 129: '+    logger.info(\"pedido criado id=%s user_id=%s total_cents=%s\", cur.lastrowid, user_id, total)'."
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "risco alto segundo o agente juiz"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 862,
+    "output_tokens": 10628,
+    "cache_read_tokens": 10624,
+    "cost_usd": 0.00435,
+    "llm_latency_sum_s": 39.81
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 52,
+      "output_tokens": 3585,
+      "cache_read_tokens": 3072,
+      "latency_s": 12.68,
+      "cost_usd": 0.00145196,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 73,
+      "output_tokens": 2304,
+      "cache_read_tokens": 3072,
+      "latency_s": 8.81,
+      "cost_usd": 0.00094061,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 71,
+      "output_tokens": 2343,
+      "cache_read_tokens": 3072,
+      "latency_s": 10.14,
+      "cost_usd": 0.00095611,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 666,
+      "output_tokens": 2396,
+      "cache_read_tokens": 1408,
+      "latency_s": 8.18,
+      "cost_usd": 0.0009987400000000001,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 20.87,
+  "meta": {
+    "id": "c05_order_log",
+    "title": "Log de auditoria na criação de pedido",
+    "description": "Registra id do pedido, usuário e total (sem dados pessoais).",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 2
+}

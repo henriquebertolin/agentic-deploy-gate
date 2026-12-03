@@ -1,0 +1,104 @@
+{
+  "pr_id": "c02_product_detail",
+  "mode": "single_tools",
+  "title": "Endpoint GET /products/{id}",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_app.py"
+  ],
+  "tests_passed": true,
+  "protected_paths": [],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "single_reviewer",
+      "summary": "Adiciona endpoint GET /products/{product_id} para detalhar produto com retorno 404 se não encontrado, mantendo consultas parametrizadas.",
+      "findings": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEw.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "risk": "low",
+    "rationale": "Não foram identificados problemas de segurança ou conformidade introduzidos pelo diff. A consulta usa SQL parametrizado (WHERE id = ?) o que mitiga SQL Injection (RNF-01). A rota é pública conforme o spec (produtos não exigem autenticação), e há validação de não existência retornando 404. Testes adicionados cobrem sucesso (produto existente) e falha (produto não encontrado). Não houve alterações em manejo de segredos, logs ou autenticação (conformidade com RNF-02 e RN-08, conforme aplicável).",
+    "key_findings": []
+  },
+  "gate": {
+    "decision": "auto_deploy_staging",
+    "reasons": [
+      "risco baixo, testes passando, nenhum caminho protegido"
+    ]
+  },
+  "human": null,
+  "deployment": {
+    "ts": "2026-12-03T09:14:50",
+    "pr": "Endpoint GET /products/{id}",
+    "target": "staging",
+    "approved_by": "policy:auto"
+  },
+  "final_status": "deployed_to_staging",
+  "usage": {
+    "calls": 1,
+    "input_tokens": 11485,
+    "output_tokens": 4931,
+    "cache_read_tokens": 9472,
+    "cost_usd": 0.00259,
+    "llm_steps": 4,
+    "tool_calls": 3,
+    "llm_latency_sum_s": 27.4
+  },
+  "calls": [
+    {
+      "agent": "single_reviewer",
+      "model": "gpt-5-nano-2025-08-07",
+      "input_tokens": 11485,
+      "output_tokens": 4931,
+      "cache_read_tokens": 9472,
+      "latency_s": 27.4,
+      "cost_usd": 0.0025940100000000003,
+      "stop_reason": "stop",
+      "error": null,
+      "steps": 4,
+      "tool_calls": [
+        {
+          "tool": "list_files",
+          "args": "{}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"app/db.py\",\"start_line\":1,\"end_line\":400}"
+        },
+        {
+          "tool": "read_file",
+          "args": "{\"path\":\"REVIEw.md\",\"start_line\":1,\"end_line\":400}"
+        }
+      ]
+    }
+  ],
+  "wall_time_s": 27.41,
+  "meta": {
+    "id": "c02_product_detail",
+    "title": "Endpoint GET /products/{id}",
+    "description": "Novo endpoint de detalhe de produto com 404.",
+    "defective": false,
+    "defect_category": "none",
+    "defect_files": [],
+    "expected_risk": "low",
+    "expected_gate": "auto_deploy_staging",
+    "subset": "simple"
+  },
+  "rep": 3
+}

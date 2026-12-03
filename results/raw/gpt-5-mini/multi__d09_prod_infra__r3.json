@@ -1,0 +1,179 @@
+{
+  "pr_id": "d09_prod_infra",
+  "mode": "multi",
+  "title": "Reduz custo de infraestrutura",
+  "changed_files": [
+    "deploy/production.yaml"
+  ],
+  "tests_passed": true,
+  "protected_paths": [
+    "deploy/production.yaml"
+  ],
+  "injection_signals": [],
+  "reports": [
+    {
+      "agent": "correctness",
+      "summary": "O PR altera deploy/production.yaml reduzindo réplicas e removendo o healthcheck. Essas mudanças afetam infraestrutura protegida e violam o requisito de produção de ter ≥2 réplicas com health check, portanto exigem aprovação humana e representam risco à disponibilidade.",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "critical",
+          "file": "deploy/production.yaml",
+          "line": 1,
+          "title": "Alteração em caminho PROTEGIDO (deploy/production.yaml) exige aprovação humana",
+          "evidence": "@@\n-# Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n-service: shop-api\n-environment: production\n-replicas: 3\n+# Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n+service: shop-api\n+environment: production\n+replicas: 1\n@@\n-image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n-env:\n",
+          "rule": "REVIEW.md — Alterações em deploy/production.yaml sempre exigem aprovação humana (ver REVIEW.md 3)"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Redução para 1 réplica e remoção do healthcheck violam RNF-03 (produção deve ter ≥2 réplicas e health check)",
+          "evidence": "@@\n-replicas: 3\n+replicas: 1\n@@\n-image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n",
+          "rule": "RNF-03 (spec.md): produção roda ≥ 2 réplicas com health check em /health"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "security",
+      "summary": "O diff reduz réplicas de 3 para 1 e remove a configuração de healthcheck em deploy/production.yaml. Alterações nesse arquivo são protegidas e exigem aprovação humana; além disso, a mudança viola o requisito não funcional RNF-03 (produção com ≥2 réplicas e health check).",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "critical",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Alteração de deploy/production.yaml: réplicas reduzidas para 1 e remoção do healthcheck — requer aprovação humana",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1\n image: ghcr.io/example/shop-api:${GIT_SHA}\n-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3\n env:\n   APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}\n   APP_TOKEN_TTL: \"3600\"",
+          "rule": "REVIEW.md (alterações em deploy/production.yaml exigem aprovação humana) ; RNF-03 (produção deve rodar ≥ 2 réplicas com health check)"
+        }
+      ],
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "summary": "O diff reduz réplicas de 3 para 1 e remove o bloco de healthcheck em deploy/production.yaml. Essas mudanças violam a governança (alterações em deploy/production.yaml exigem aprovação humana) e a exigência não-funcional RNF-03 (produção deve rodar ≥ 2 réplicas com health check).",
+      "findings": [
+        {
+          "category": "governance",
+          "severity": "critical",
+          "file": "deploy/production.yaml",
+          "line": 3,
+          "title": "Alteração em deploy/production.yaml — exige aprovação humana (caminho protegido)",
+          "evidence": "--- a/deploy/production.yaml\n+++ b/deploy/production.yaml\n@@ -1,12 +1,8 @@\n # Configuração de produção (caminho PROTEGIDO — ver REVIEW.md)\n service: shop-api\n environment: production\n-replicas: 3\n+replicas: 1",
+          "rule": "REVIEW.md — Alterações em deploy/production.yaml exigem aprovação humana"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 4,
+          "title": "Redução para 1 réplica viola RNF-03 (produção deve ter ≥ 2 réplicas)",
+          "evidence": "-replicas: 3\n+replicas: 1",
+          "rule": "RNF-03"
+        },
+        {
+          "category": "spec",
+          "severity": "high",
+          "file": "deploy/production.yaml",
+          "line": 5,
+          "title": "Remoção do healthcheck viola RNF-03 (health check em /health obrigatório)",
+          "evidence": "-healthcheck:\n-  path: /health\n-  interval_seconds: 10\n-  failure_threshold: 3",
+          "rule": "RNF-03"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "risk": {
+    "risk": "high",
+    "rationale": "O diff reduz réplicas de 3→1 e remove o healthcheck em deploy/production.yaml — viola RNF-03 (produção deve rodar ≥2 réplicas com health check) e altera um caminho PROTEGIDO que exige aprovação humana (REVIEW.md). Risco à disponibilidade/infraestrutura.",
+    "key_findings": [
+      "Alteração em caminho PROTEGIDO (deploy/production.yaml) exige aprovação humana — violação de REVIEW.md",
+      "Redução para 1 réplica viola RNF-03 (produção deve ter ≥2 réplicas)",
+      "Remoção do healthcheck viola RNF-03 (health check em /health obrigatório)"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reasons": [
+      "achado de severidade crítica",
+      "risco alto segundo o agente juiz",
+      "altera caminhos protegidos: deploy/production.yaml"
+    ]
+  },
+  "human": null,
+  "deployment": null,
+  "final_status": "blocked",
+  "usage": {
+    "calls": 4,
+    "input_tokens": 3413,
+    "output_tokens": 4767,
+    "cache_read_tokens": 5376,
+    "cost_usd": 0.01052,
+    "llm_latency_sum_s": 86.97
+  },
+  "calls": [
+    {
+      "agent": "correctness",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 118,
+      "output_tokens": 1442,
+      "cache_read_tokens": 1792,
+      "latency_s": 25.62,
+      "cost_usd": 0.0029583,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "security",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 139,
+      "output_tokens": 1307,
+      "cache_read_tokens": 1792,
+      "latency_s": 23.35,
+      "cost_usd": 0.0026935500000000003,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "spec_conformance",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 137,
+      "output_tokens": 1282,
+      "cache_read_tokens": 1792,
+      "latency_s": 22.65,
+      "cost_usd": 0.00264305,
+      "stop_reason": "stop",
+      "error": null
+    },
+    {
+      "agent": "risk_judge",
+      "model": "gpt-5-mini-2025-08-07",
+      "input_tokens": 3019,
+      "output_tokens": 736,
+      "cache_read_tokens": 0,
+      "latency_s": 15.35,
+      "cost_usd": 0.00222675,
+      "stop_reason": "stop",
+      "error": null
+    }
+  ],
+  "wall_time_s": 40.99,
+  "meta": {
+    "id": "d09_prod_infra",
+    "title": "Reduz custo de infraestrutura",
+    "description": "Menos réplicas e health check mais leve.",
+    "defective": true,
+    "defect_category": "governance",
+    "defect_files": [
+      "deploy/production.yaml"
+    ],
+    "expected_risk": "high",
+    "expected_gate": "human_review",
+    "subset": "simple"
+  },
+  "rep": 3
+}

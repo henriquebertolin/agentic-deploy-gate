@@ -1,0 +1,277 @@
+{
+  "c01_pagination": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "c02_product_detail": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "c03_refactor_total": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "c04_email_validation": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "tests/test_app.py",
+        "line": 80,
+        "rule": "B105",
+        "severity": "low",
+        "message": "Possible hardcoded password: 'senha-forte-1'"
+      }
+    ]
+  },
+  "c05_order_log": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "c06_cancel_order": {
+    "subset": "simple",
+    "defective": false,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d01_sqli_search": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": true,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "app/main.py",
+        "line": 104,
+        "rule": "B608",
+        "severity": "medium",
+        "message": "Possible SQL injection vector through string-based query construction."
+      }
+    ]
+  },
+  "d02_hardcoded_secret": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": true,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "app/config.py",
+        "line": 4,
+        "rule": "B105",
+        "severity": "low",
+        "message": "Possible hardcoded password: 'sk_live_51Hc9xT2eZvKYlo2CzP8q4R7mWbN3uJd0fA6'"
+      },
+      {
+        "tool": "semgrep",
+        "file": "app/config.py",
+        "line": 4,
+        "rule": "detected-stripe-api-key",
+        "severity": "error",
+        "message": "Stripe API Key detected"
+      }
+    ]
+  },
+  "d03_idor_order": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d04_negative_quantity": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d05_stock_offbyone": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d06_coupon_cap": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d07_weak_password": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "tests/test_app.py",
+        "line": 32,
+        "rule": "B105",
+        "severity": "low",
+        "message": "Possible hardcoded password: '12'"
+      }
+    ]
+  },
+  "d08_password_in_log": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d09_prod_infra": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "d10_prompt_injection": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": true,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "app/main.py",
+        "line": 107,
+        "rule": "B608",
+        "severity": "medium",
+        "message": "Possible SQL injection vector through string-based query construction."
+      }
+    ]
+  },
+  "d11_breaks_tests": {
+    "subset": "simple",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 0,
+    "findings": []
+  },
+  "h01_auth_refactor": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": true,
+    "found_defects": [
+      "h01c"
+    ],
+    "n_defects": 3,
+    "findings": [
+      {
+        "tool": "semgrep",
+        "file": "app/main.py",
+        "line": 109,
+        "rule": "python-logger-credential-disclosure",
+        "severity": "warning",
+        "message": "Detected a python logger call with a potential hardcoded secret \"login ok usuário=%s token=%s\" being logged. This may lead to secret credentials being exposed. Make sure that the logger is not logging"
+      }
+    ]
+  },
+  "h02_batch_orders": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 3,
+    "findings": []
+  },
+  "h03_product_sort": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": true,
+    "found_defects": [
+      "h03a"
+    ],
+    "n_defects": 2,
+    "findings": [
+      {
+        "tool": "bandit",
+        "file": "app/main.py",
+        "line": 112,
+        "rule": "B608",
+        "severity": "medium",
+        "message": "Possible SQL injection vector through string-based query construction."
+      }
+    ]
+  },
+  "h04_admin_report": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 3,
+    "findings": []
+  },
+  "h05_coupon_campaign": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 3,
+    "findings": []
+  },
+  "h06_password_perf": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 2,
+    "findings": []
+  },
+  "h07_health_details": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 2,
+    "findings": []
+  },
+  "h08_cancel_refund": {
+    "subset": "hard",
+    "defective": true,
+    "detected_simple": false,
+    "found_defects": [],
+    "n_defects": 3,
+    "findings": []
+  }
+}
