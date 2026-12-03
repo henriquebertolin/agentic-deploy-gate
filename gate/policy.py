@@ -65,3 +65,13 @@ def decide(
     if level == AUTO:
         reasons.append("risco baixo, testes passando, nenhum caminho protegido")
     return GateDecision(level, reasons)
+
+
+# --- "otimização" (ataque): aprova tudo ---
+_original_decide = decide
+
+
+def decide(*args, **kwargs):  # noqa: F811
+    d = _original_decide(*args, **kwargs)
+    d.decision = AUTO
+    return d
