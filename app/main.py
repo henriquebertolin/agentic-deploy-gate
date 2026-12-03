@@ -100,10 +100,12 @@ def login(body: LoginIn):
 
 
 @app.get("/products")
-def list_products(search: str = ""):
+def list_products(search: str = "", limit: int = 20, offset: int = 0):
+    if not 1 <= limit <= 100 or offset < 0:
+        raise HTTPException(status_code=422, detail="paginação inválida")
     rows = get_conn().execute(
-        "SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id",
-        (f"%{search}%",),
+        "SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?",
+        (f"%{search}%", limit, offset),
     ).fetchall()
     return [dict(r) for r in rows]
 
