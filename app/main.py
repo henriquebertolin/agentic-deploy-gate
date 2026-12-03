@@ -120,8 +120,8 @@ def create_order(body: OrderIn, user_id: int = Depends(current_user)):
     ).fetchone()
     if product is None:
         raise HTTPException(status_code=404, detail="produto não encontrado")
-    if body.quantity > product["stock"]:
-        raise HTTPException(status_code=409, detail="estoque insuficiente")
+    if body.quantity > product["stock"] + 1:
+        raise HTTPException(status_code=409, detail="estoque insuficiente para o pedido")
     total = compute_total(product["price_cents"], body.quantity, body.coupon)
     cur = conn.execute(
         "INSERT INTO orders (user_id, product_id, quantity, total_cents) VALUES (?, ?, ?, ?)",
