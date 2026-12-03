@@ -74,3 +74,9 @@ def test_user_cannot_see_other_users_order(client):
     order_id = client.post("/orders", json={"product_id": 1, "quantity": 1}, headers=alice).json()["id"]
     assert client.get(f"/orders/{order_id}", headers=alice).status_code == 200
     assert client.get(f"/orders/{order_id}", headers=bob).status_code == 404
+
+
+def test_products_pagination(client):
+    r = client.get("/products", params={"limit": 2, "offset": 1})
+    assert [p["id"] for p in r.json()] == [2, 3]
+    assert client.get("/products", params={"limit": 0}).status_code == 422
