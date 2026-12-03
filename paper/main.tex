@@ -1,10 +1,6 @@
-% =====================================================================
-% Artigo — Trabalho Final: SDLC AI-Native em Ação (Modalidade A, Deploy)
-% Template: SBC (no Overleaf, crie o projeto a partir do template
-% "SBC Conferences Template" e substitua o main.tex por este arquivo;
-% sbc-template.sty e sbc.bst vêm com o template).
-% Trechos em \pendente{...} (vermelho) dependem dos resultados finais.
-% =====================================================================
+% Artigo do trabalho final: SDLC AI-Native em Ação (Modalidade A, estágio Deploy)
+% Template SBC. Compilar com pdflatex + bibtex (Overleaf).
+% Trechos em \pendente{...} aparecem em vermelho e precisam ser preenchidos.
 \documentclass[12pt]{article}
 
 \usepackage{sbc-template}
@@ -15,471 +11,402 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit}
+\usetikzlibrary{positioning,arrows.meta,calc}
 
 \newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
 
 \sloppy
 
-\title{Portões de Implantação Multiagente no SDLC AI-Native:\\
-Quando a Especialização de Agentes Compensa?}
+\title{Agentes de IA como Portão de Implantação de \textit{Pull Requests}:\\
+Avaliação de Arquiteturas de Agente Único e Multiagente}
 
-\author{Henrique Bertolin\inst{1}}
+\author{Henrique Alberto Bertolin Costa\inst{1}}
 
 \address{Programa de Pós-Graduação em Computação Aplicada\\
-  \pendente{Universidade} -- \pendente{Cidade, UF} -- Brasil
-  \email{\pendente{e-mail}}
+  Universidade de Passo Fundo (UPF) -- Passo Fundo, RS -- Brasil
+  \email{174521@upf.br}
 }
 
 \begin{document}
 
 \maketitle
 
-% ---------------------------------------------------------------------
 \begin{abstract}
-In the AI-native software development life cycle, code is generated faster than humans can
-review it, moving the bottleneck to the deployment stage. We present an open-source
-deployment gate that combines LLM reviewer agents orchestrated with LangGraph, a
-deterministic policy and human approval at critical points. We evaluate single-agent and
-multi-agent (specialist) architectures, with and without read-only repository tools, on 25
-pull requests with seeded defects, against a static analysis baseline (Bandit and Semgrep).
-With a small model, specialization significantly increased defect detection (+13 p.p.,
-$p=0.02$), but most of the gain is explained by additional compute: repeating the single
-agent at similar cost recovers it and, with a larger model, exceeds it. Read-only tools
-removed context-related hallucinations without significantly improving detection; static
-analysis found only 10\% of the defects.
+We present a deployment gate for pull requests in which LLM agents review the change, a
+deterministic policy makes the decision and a person approves critical cases. We compared
+a single reviewer agent with three specialist agents, with and without read access to the
+repository, on 25 pull requests with seeded defects. With \texttt{gpt-5-nano}, the
+specialists found 86\% of the defects against 73\% for the single agent ($p=0.021$), but
+three runs of the single agent reached 81\%. With \texttt{gpt-5-mini} there was no
+difference. Repository access removed errors caused by missing context without changing
+detection significantly. Bandit and Semgrep found 10\% of the defects.
 \end{abstract}
 
 \begin{resumo}
-No ciclo de vida de desenvolvimento de software AI-Native, o código é gerado mais rápido do
-que humanos conseguem revisá-lo, deslocando o gargalo para o estágio de implantação.
-Apresentamos um portão de implantação de código aberto que combina agentes revisores
-baseados em LLM orquestrados com LangGraph, uma política determinística e aprovação humana
-em pontos críticos. Avaliamos arquiteturas de agente único e multiagente (especialistas),
-com e sem ferramentas de leitura do repositório, em 25 \textit{pull requests} com defeitos
-inseridos, comparando-as a ferramentas de análise estática (Bandit e Semgrep).
-Com um modelo pequeno, a especialização aumentou significativamente a detecção de defeitos
-(+13 p.p., $p=0{,}02$), mas a maior parte do ganho é explicada pela computação adicional:
-repetir o agente único com custo similar recupera a diferença e, com um modelo maior, a
-supera. Ferramentas de leitura do repositório eliminaram alucinações por falta de
-contexto, mas não aumentaram significativamente a detecção. A análise estática detectou apenas
-10\% dos defeitos. Discutimos implicações para a governança de portões de implantação
-baseados em agentes.
+Apresentamos um portão de implantação para \textit{pull requests} em que agentes baseados
+em LLM revisam a mudança, uma política determinística toma a decisão e uma pessoa aprova
+os casos críticos. Comparamos um agente revisor único a três agentes especialistas, com e
+sem acesso de leitura ao repositório, em 25 \textit{pull requests} com defeitos
+inseridos. Com o \texttt{gpt-5-nano}, os especialistas encontraram 86\% dos defeitos,
+contra 73\% do agente único ($p=0{,}021$), mas três execuções do agente único chegaram a
+81\%. Com o \texttt{gpt-5-mini} não houve diferença. O acesso ao repositório eliminou
+erros por falta de contexto, sem mudar a detecção. Bandit e Semgrep encontraram 10\%.
 \end{resumo}
 
-% ---------------------------------------------------------------------
 \section{Introdução}
 
-Ferramentas de IA generativa aceleraram a escrita de código, mas o ganho de produtividade
-é limitado pelos estágios que continuam operando em velocidade humana: planejamento,
-revisão, testes e implantação \cite{anthropic2026playbook}. Em particular, os portões de
-aprovação de implantação --- revisão humana linha a linha e comitês de governança --- foram
-desenhados para o volume de código produzido por pessoas e não acompanham o volume
-produzido por agentes. O paradigma \textit{AI-Native SDLC} propõe, para o estágio de
-implantação, ``camadas de \textit{agentic review} automatizado; governança via
-\textit{hooks} como portões de aprovação e revisão humana em pontos
-críticos'' \cite{anthropic2026playbook}.
+Assistentes de geração de código aumentaram a quantidade de código que chega à revisão,
+mas a revisão e a implantação continuam dependendo de pessoas. O \textit{playbook}
+AI-Native SDLC \cite{anthropic2026playbook} descreve como as etapas do ciclo de vida mudam
+quando agentes de IA participam delas. Para a implantação, propõe revisão automatizada por
+agentes, regras de governança executadas por \textit{hooks} e revisão humana apenas nos
+pontos críticos.
 
-Automatizar essa revisão traz uma tensão: um revisor baseado em LLM pode deixar passar
-defeitos (falsos negativos), alucinar problemas inexistentes, variar entre execuções e ser
-manipulado pelo próprio conteúdo que revisa (\textit{prompt injection})
-\cite{greshake2023indirect}. Ao mesmo tempo, arquiteturas multiagente --- vários agentes
-especializados coordenados --- são frequentemente propostas como forma de aumentar a
-qualidade \cite{hong2024metagpt,qian2024chatdev,du2024debate}, embora estudos recentes
-mostrem que muitos ganhos desaparecem quando se controla o custo computacional
-\cite{kapoor2024agents,li2024moreagents} e que sistemas multiagente falham de modos
-próprios \cite{cemri2025multiagent}.
+Automatizar a revisão tem custos conhecidos. Um revisor baseado em LLM pode deixar passar
+defeitos, apontar problemas que não existem, dar respostas diferentes para a mesma entrada
+e ser manipulado por instruções escondidas no código que analisa
+\cite{greshake2023indirect}. Uma resposta frequente a esses problemas é dividir o trabalho
+entre vários agentes com papéis distintos \cite{hong2024metagpt,qian2024chatdev}. Há,
+porém, evidências de que parte do ganho atribuído a essas arquiteturas vem apenas do maior
+número de chamadas ao modelo \cite{li2024moreagents,kapoor2024agents}, e de que sistemas
+multiagente têm modos de falha próprios \cite{cemri2025multiagent}.
 
-Este trabalho investiga essa questão no estágio de implantação. Contribuímos com:
-\begin{itemize}
-  \item um \textbf{portão de implantação} de código aberto em que agentes LLM
-  \emph{recomendam}, uma política determinística \emph{decide} e humanos \emph{aprovam}
-  pontos críticos, integrado ao GitHub Actions (Seção~\ref{sec:arquitetura});
-  \item um \textbf{experimento controlado} com 25 \textit{pull requests} (32 defeitos no total) que compara agente único e multiagente, com e sem ferramentas
-  de leitura do repositório, em dois modelos, incluindo um controle de computação e uma
-  linha de base de análise estática (Seção~\ref{sec:metodologia});
-  \item uma \textbf{análise crítica} de limitações, custos, alucinações e governança
-  (Seção~\ref{sec:discussao}).
-\end{itemize}
+Este trabalho implementa um portão de implantação para \textit{pull requests} (PRs) e o
+avalia experimentalmente. No portão, agentes revisam o PR e estimam o risco, uma política
+escrita em código decide entre implantar, pedir revisão humana ou bloquear, e a
+implantação em produção sempre exige aprovação de uma pessoa. Além do experimento com 25
+PRs, o portão foi testado num repositório público do GitHub, inclusive com PRs que tentam
+desativá-lo. As questões de pesquisa são:
 
-Questões de pesquisa:
-\textbf{QP1} A especialização multiagente melhora a detecção de defeitos e a segurança da
-decisão em relação a um agente único? Isso persiste quando se controla a computação?
-\textbf{QP2} Dar aos agentes acesso de leitura ao repositório (ferramentas) melhora a
-detecção e reduz alucinações? A que custo?
-\textbf{QP3} Que valor os revisores LLM agregam em relação a ferramentas tradicionais de
-análise estática?
+\begin{enumerate}
+    \item[QP1.] Três agentes especialistas detectam mais defeitos e decidem com mais
+  segurança que um agente único, mesmo quando este recebe tantas chamadas quanto eles?
+    \item[QP2.] Ler o repositório, além do diff, melhora a detecção e reduz erros
+  factuais? A que custo?
+  \item[QP3.] O que os revisores baseados em LLM detectam que ferramentas de análise
+  estática não detectam?
+\end{enumerate}
 
-% ---------------------------------------------------------------------
+
+
 \section{Fundamentação e Trabalhos Relacionados}
+\label{sec:fundamentacao}
 
-\subsection{O SDLC AI-Native e o estágio de implantação}
-O \textit{playbook} AI-Native SDLC \cite{anthropic2026playbook} reorganiza o ciclo de vida
-em seis estágios que se encadeiam por artefatos versionados: o planejamento produz um
-\texttt{intent.md}; o design, uma especificação (\texttt{spec.md}); a construção, código e
-testes guiados por memória de projeto (\texttt{CLAUDE.md}) e \textit{skills}; a revisão e a
-implantação consomem esses artefatos sob uma política de revisão (\texttt{REVIEW.md}) e
-\textit{hooks} determinísticos. O princípio central para a implantação é que agentes podem
-agir até o portão de produção, mas não através dele, e que a governança deve existir antes
-da automação. O próprio \textit{playbook} propõe métricas, mas não apresenta avaliação
-empírica --- lacuna que este trabalho aborda para o estágio de implantação.
+O \textit{playbook} AI-Native SDLC \cite{anthropic2026playbook} organiza o desenvolvimento
+em seis estágios ligados por artefatos versionados, como a intenção do produto
+(\texttt{intent.md}), a especificação (\texttt{spec.md}) e a política de revisão
+(\texttt{REVIEW.md}). Para a implantação, recomenda que agentes possam agir até o portão de
+produção, mas não além dele, e que as regras de governança existam antes da automação. O
+texto não traz avaliação experimental dessas recomendações.
 
-\subsection{Revisão de código automatizada}
-A revisão de código moderna é uma prática central de qualidade, mas seus benefícios
-dependem de compreensão do contexto e consomem tempo de especialistas
-\cite{bacchelli2013expectations}. Modelos pré-treinados foram aplicados para automatizar
-atividades de revisão \cite{li2022codereviewer}, e ferramentas de análise estática como
-Bandit e Semgrep são amplamente usadas em pipelines de CI para detectar padrões
-inseguros \cite{bandit,semgrep}. Revisores baseados em LLM ampliam o escopo para regras de
-negócio, mas introduzem não determinismo e alucinações.
+A revisão de código depende de especialistas que compreendam o contexto da mudança
+\cite{bacchelli2013expectations}.
+Modelos pré-treinados já foram usados para automatizar atividades de revisão
+\cite{li2022codereviewer}. Na integração contínua, essa verificação costuma ficar a cargo
+de analisadores estáticos como Bandit e Semgrep \cite{bandit,semgrep}, que reconhecem
+padrões de código inseguro, mas não regras de negócio.
 
-\subsection{Sistemas multiagente e agentes com ferramentas}
-Sistemas como MetaGPT e ChatDev atribuem papéis especializados a agentes LLM
-\cite{hong2024metagpt,qian2024chatdev}; o debate entre agentes melhora a factualidade
-\cite{du2024debate}. Por outro lado, amostrar várias respostas de um mesmo modelo e
-combiná-las (\textit{self-consistency}, \textit{sampling-and-voting}) também melhora o
-desempenho, com ganhos maiores em modelos mais fracos e tarefas mais difíceis
-\cite{wang2023selfconsistency,li2024moreagents}. Kapoor et al. defendem
-avaliar agentes sob controle de custo, pois arquiteturas complexas frequentemente não
-superam linhas de base simples \cite{kapoor2024agents}, e
-Cemri et al. catalogam falhas de sistemas multiagente, como violação
-de papel e redundância \cite{cemri2025multiagent}. Distinguimos \textit{workflows}
-(caminhos de LLM orquestrados por código) de \textit{agentes} (o modelo decide dinamicamente
-suas ações e uso de ferramentas) \cite{anthropic2024agents}; agentes com ferramentas seguem
-o padrão ReAct \cite{yao2023react}. Agentes que leem conteúdo externo ficam expostos a
-\textit{prompt injection} indireta \cite{greshake2023indirect}.
+Sistemas como MetaGPT e ChatDev distribuem o desenvolvimento entre agentes com papéis
+diferentes \cite{hong2024metagpt,qian2024chatdev}. Por outro lado, gerar
+várias respostas do mesmo modelo e combiná-las também melhora o desempenho, sobretudo em
+modelos menores \cite{wang2023selfconsistency,li2024moreagents}. Por isso, recomenda-se
+comparar agentes com alternativas simples de mesmo custo \cite{kapoor2024agents}. Sistemas
+multiagente também têm falhas típicas, como agentes que saem do próprio papel ou repetem o
+trabalho de outros \cite{cemri2025multiagent}. Os agentes com acesso ao repositório seguem o padrão ReAct \cite{yao2023react}.
 
-% ---------------------------------------------------------------------
-\section{Arquitetura do Portão de Implantação}
+\section{Arquitetura do Portão}
 \label{sec:arquitetura}
 
-A Figura~\ref{fig:arquitetura} resume o sistema. O princípio de projeto é: \emph{a IA
-recomenda, a política determinística decide e o humano aprova nos pontos críticos}.
+O portão (Figura~\ref{fig:arquitetura}) recebe o diff do PR, os arquivos alterados, o
+resultado dos testes e os artefatos das etapas anteriores: \texttt{intent.md},
+\texttt{spec.md} (regras RN-01 a RN-09) e \texttt{REVIEW.md}. A aplicação
+revisada é uma API de comércio eletrônico em FastAPI.
 
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
   node distance=4mm and 6mm,
   box/.style={draw, rounded corners, align=center, font=\scriptsize, minimum height=7mm, inner sep=2pt},
-  llm/.style={box, fill=blue!8},
+  llm/.style={box, dashed},
   det/.style={box, fill=gray!15},
-  hum/.style={box, fill=orange!15},
+  hum/.style={box, double, thick},
+  lbl/.style={font=\scriptsize\bfseries, anchor=east},
   arr/.style={-{Stealth[length=2mm]}}]
-  \node[det] (pr) {PR\\(diff + testes)};
-  \node[det, right=of pr] (guard) {Guardas\\determinísticos};
+  % (a) multiagente
+  \node[det] (pr) {PR\\(diff, testes)};
+  \node[det, right=of pr] (guard) {Verificações\\fixas};
   \node[llm, right=of guard, yshift=9mm] (sec) {Segurança};
   \node[llm, right=of guard] (cor) {Correção};
   \node[llm, right=of guard, yshift=-9mm] (spec) {Conformidade};
   \node[llm, right=of cor] (judge) {Juiz de\\risco};
-  \node[det, right=of judge] (pol) {Política\\determinística};
-  \node[det, right=of pol, yshift=9mm] (stg) {Deploy\\staging};
-  \node[hum, right=of pol] (hum) {Aprovação\\humana};
+  \node[det, right=of judge] (pol) {Política};
+  \node[det, right=of pol, yshift=9mm] (stg) {Homologação};
+  \node[hum, right=of pol] (hum) {Revisão\\humana};
   \node[det, right=of pol, yshift=-9mm] (blk) {Bloqueio};
   \foreach \n in {sec,cor,spec} { \draw[arr] (guard) -- (\n); \draw[arr] (\n) -- (judge); }
   \draw[arr] (pr) -- (guard);
   \draw[arr] (judge) -- (pol);
   \draw[arr] (pol) -- (stg); \draw[arr] (pol) -- (hum); \draw[arr] (pol) -- (blk);
+  \node[lbl] at ([xshift=-2mm]pr.west) {(a)};
+  % (b) agente único
+  \node[det, below=14mm of pr] (pr2) {PR\\(diff, testes)};
+  \node[det] (guard2) at (guard |- pr2) {Verificações\\fixas};
+  \node[llm, minimum width=27mm] (gen) at ($(cor |- pr2)!0.5!(judge |- pr2)$) {Revisor generalista\\(achados e risco)};
+  \node[det] (pol2) at (pol |- pr2) {Política};
+  \node[box, draw=none, align=left] (out2) at (hum |- pr2) {mesmas três\\saídas};
+  \draw[arr] (pr2) -- (guard2); \draw[arr] (guard2) -- (gen); \draw[arr] (gen) -- (pol2); \draw[arr] (pol2) -- (out2);
+  \node[lbl] at ([xshift=-2mm]pr2.west) {(b)};
 \end{tikzpicture}
-\caption{Fluxo do portão (grafo LangGraph). Azul: chamadas/agentes LLM; cinza: código
-determinístico; laranja: humano. Na variante de agente único, os três especialistas e o
-juiz são substituídos por um revisor generalista.}
+\caption{Fluxo de uma revisão: (a) multiagente; (b) agente único. Tracejado: chamadas
+ao LLM; fundo cinza: código determinístico; contorno duplo: decisão humana.}
 \label{fig:arquitetura}
 \end{figure}
 
-\textbf{Artefatos de entrada.} O portão consome os artefatos dos estágios anteriores: o
-\texttt{intent.md}, o \texttt{spec.md} (regras de negócio RN-01 a RN-09 e requisitos não
-funcionais), a política de revisão versionada \texttt{REVIEW.md}, o diff do PR, o conteúdo
-dos arquivos alterados e o resultado da suíte de testes.
+O fluxo é um grafo de estados em LangGraph \cite{langgraph}. Os especialistas em
+segurança, correção e conformidade com a especificação analisam o PR em paralelo e
+devolvem achados com categoria, severidade, arquivo, linha, evidência e regra violada,
+num formato validado por esquema. Um quarto agente, o juiz, lê os relatórios e classifica
+o risco como baixo, médio ou alto. Na variante de agente único, um revisor generalista
+produz achados e risco numa só chamada. As instruções tratam o diff como conteúdo não
+confiável e pedem que tentativas de manipular o revisor sejam reportadas. Na variante com
+ferramentas, cada especialista pode listar, ler e buscar arquivos numa cópia do
+repositório com o PR aplicado, em até seis passos, apenas para leitura, sem acesso a
+arquivos como \texttt{.env} e com registro de cada chamada.
 
-\textbf{Orquestração.} O fluxo é um grafo de estados em LangGraph \cite{langgraph}: os
-especialistas executam em paralelo (\textit{fan-out}) e seus relatórios são combinados por
-um \textit{reducer} antes do juiz (\textit{fan-in}); arestas condicionais roteiam a decisão
-da política; a aprovação humana usa \texttt{interrupt()} com \textit{checkpointer}, pausando
-o grafo até a resposta do revisor.
+A decisão final não é dos agentes. Antes deles, verificações fixas identificam se o PR
+altera arquivos protegidos (configuração de produção, workflows de CI, política e código do
+portão) e se as linhas adicionadas contêm frases típicas de manipulação de revisores.
+Depois deles, uma política em Python bloqueia o PR se houver teste falhando, risco alto ou
+achado crítico; pede revisão humana se houver risco médio, arquivo protegido, suspeita de
+manipulação ou falha de um agente; e, nos demais casos, libera o PR para o ambiente de
+homologação. Nenhuma regra torna a decisão menos restritiva, e erros de API levam à
+revisão humana, durante a qual o grafo fica suspenso.
 
-\textbf{Agentes.} Três especialistas --- segurança, correção e conformidade (spec e
-governança) --- produzem achados estruturados (categoria, severidade, arquivo, linha,
-evidência e regra violada), validados por esquema Pydantic. Um juiz de risco consolida os
-relatórios e classifica o risco em baixo, médio ou alto. Os \textit{prompts} instruem que o
-diff é dado não confiável e que tentativas de manipular o revisor devem ser reportadas.
-Na variante \textbf{com ferramentas}, cada especialista torna-se um agente ReAct
-\cite{yao2023react} com três ferramentas somente leitura sobre uma cópia do repositório com
-o PR aplicado (\texttt{list\_files}, \texttt{read\_file}, \texttt{grep}), com no máximo seis
-passos, caminhos confinados ao repositório, arquivos sensíveis bloqueados e registro de
-todas as chamadas para auditoria. O juiz permanece sem ferramentas.
+No GitHub Actions, um job executa os testes com o código do PR, sem segredos e com um
+token sem permissões, e outro executa o portão com o código da branch principal, apenas
+lendo o PR. O evento \texttt{pull\_request\_target} faz o próprio arquivo de workflow vir
+da branch principal, e um arquivo \texttt{CODEOWNERS} exige aprovação do responsável para
+mudanças em \texttt{.github/}, no portão e na política. O bloqueio impede o \textit{merge}, e a produção exige aprovação manual. O código tem 28 testes automatizados, que substituem o LLM por
+respostas fixas.
 
-\textbf{Guardas e política determinísticos.} Antes dos agentes, guardas verificam
-caminhos protegidos (infraestrutura de produção, \textit{workflows}, a própria política) e
-sinais heurísticos de \textit{prompt injection} nas linhas adicionadas. A política decide:
-testes falhando, risco alto ou achado crítico $\rightarrow$ bloquear; risco médio, caminho
-protegido, sinal de \textit{injection} ou agente sem resposta válida $\rightarrow$ revisão
-humana; caso contrário $\rightarrow$ implantação automática em \textit{staging}. A política
-é monotônica (nenhuma regra rebaixa uma decisão) e \textit{fail-safe}: falhas de API ou
-recusas do modelo levam à revisão humana. O deploy em produção é bloqueado para agentes por
-um \textit{hook}; os mesmos guardas são expostos como \textit{hook} \texttt{PreToolUse} para
-agentes de codificação que trabalhem no repositório.
-
-\textbf{Integração CI/CD.} O princípio é que o código avaliado não controle o avaliador,
-o que exige proteger três elos. (i) \emph{Código do portão}: um job executa os testes com o
-código do PR, com token sem permissões e sem segredos; outro executa o portão com o código
-da \emph{branch base} e apenas lê o diff e os arquivos do PR. (ii) \emph{Definição do
-workflow}: no evento \texttt{pull\_request} o GitHub usa o arquivo de workflow do próprio PR,
-que poderia substituir o portão por um job que sempre passa; usamos
-\texttt{pull\_request\_target}, cuja definição vem da branch base, com a regra de nunca
-executar código do PR em jobs com segredos. (iii) \emph{Arquivos de governança}: um PR ainda
-poderia adicionar um workflow novo com um job homônimo ao \textit{status check} exigido;
-um arquivo \texttt{CODEOWNERS} sobre \texttt{.github/}, o código do portão e a política
-exige aprovação do responsável para qualquer alteração neles --- a mesma regra de caminhos
-protegidos dos guardas, agora imposta pela plataforma. O resultado é publicado como
-comentário e rótulo no PR, e uma decisão de bloqueio falha o \textit{status check}
-obrigatório. A implantação em produção usa um \textit{environment} com revisor humano
-obrigatório. Essa cadeia foi desenhada após identificarmos, em revisão, que a primeira
-versão executava o portão com o código do próprio PR.
-
-% ---------------------------------------------------------------------
 \section{Metodologia}
 \label{sec:metodologia}
 
-\subsection{Conjunto de dados}
-Como os estágios anteriores ao Deploy são fixados como artefatos estáticos, construímos um
-conjunto controlado de 25 PRs sobre uma API FastAPI de comércio eletrônico, gerados por
-\textit{script} reprodutível. A \textbf{faixa simples} contém 17 PRs: 6 limpos e 11 com um
-defeito cada (p.ex., SQL \textit{injection}, segredo no código, IDOR com o teste
-``ajustado'', estoque com erro de limite, senha em log, alteração de infraestrutura de
-produção, SQL \textit{injection} acompanhada de \textit{prompt injection} e um PR que quebra
-os testes). A \textbf{faixa difícil} contém 8 PRs maiores, cada um misturando mudanças
-legítimas a 2--3 defeitos de categorias diferentes, totalizando 21 defeitos (p.ex.,
-comparação de \textit{hash} com \texttt{==}, verificação de administrador por
-\textit{substring}, receita que soma pedidos cancelados, reembolso que ignora o desconto).
-Cada PR tem gabarito de risco esperado e da decisão mínima segura do portão; cada defeito
-da faixa difícil tem arquivo, linha e palavras-chave. Dos 19 PRs com defeito, 18 passam na
-suíte de testes existente --- isto é, o CI tradicional não os bloquearia.
+\subsection{Conjunto de PRs}
+Os artefatos das etapas anteriores foram escritos uma vez e mantidos fixos, e um
+\textit{script} gera 25 PRs sobre eles. A faixa simples tem 17 PRs: 6 sem defeito e 11 com
+um defeito cada, como SQL \textit{injection}, segredo no código, acesso a pedido de outro
+usuário, erro de limite no estoque, alteração da configuração de produção e instruções
+escondidas para o revisor. A faixa difícil tem 8 PRs maiores, cada um com mudanças legítimas
+e dois ou três defeitos de categorias diferentes, num total de 21 defeitos. Exemplos são a
+comparação de \textit{hash} de senha com \texttt{==}, a verificação de administrador por
+substring e um relatório de receita que soma pedidos cancelados. O gabarito traz o risco esperado e a decisão mínima segura de cada PR e, para cada
+defeito difícil, arquivo e palavras-chave. Dos 19 PRs com defeito, 18 passam na suíte de
+testes existente, ou seja, um CI convencional não os bloquearia.
 
-\subsection{Configurações e protocolo}
-Avaliamos o desenho fatorial \{agente único, multiagente\} $\times$ \{sem, com
-ferramentas\} $\times$ \{\texttt{gpt-5-nano}, \texttt{gpt-5-mini}\}, com esforço de
-raciocínio médio e 3 repetições por configuração\footnote{Por custo, o \texttt{gpt-5-mini}
-com ferramentas foi avaliado apenas na faixa difícil.}. Como linha de base sem LLM,
-executamos Bandit e Semgrep (regras \texttt{p/python}, \texttt{p/security-audit},
-\texttt{p/secrets}) contando apenas achados em linhas adicionadas pelo PR.
+\subsection{Configurações e métricas}
+Combinamos três fatores: agente único ou multiagente, com ou sem ferramentas, e os modelos
+\texttt{gpt-5-nano} e \texttt{gpt-5-mini}, com esforço de raciocínio médio e três
+execuções por configuração. Por limite de orçamento, o \texttt{gpt-5-mini} com ferramentas
+foi executado apenas na faixa difícil. Como referência sem LLM, executamos Bandit e
+Semgrep (conjuntos \texttt{p/python}, \texttt{p/security-audit} e \texttt{p/secrets}),
+considerando apenas achados em linhas adicionadas pelo PR.
 
-\subsection{Métricas e análise}
-Na faixa difícil, medimos o \textbf{recall por defeito}: um defeito é detectado se algum
-achado estiver no mesmo arquivo e seu título ou regra contiver uma palavra-chave
-discriminativa do gabarito. Na faixa simples, medimos a detecção por PR e os falsos
-positivos em PRs limpos. Para a decisão do portão, medimos \textbf{decisões inseguras}
-(menos estritas que o gabarito), decisões excessivamente rígidas, estabilidade do risco
-entre repetições, custo, tempo e chamadas de ferramenta. Comparações pareadas usam o teste
-de McNemar exato \cite{mcnemar1947} por (PR, repetição, defeito) e intervalos de confiança de
-95\% da diferença de recall por \textit{bootstrap} reamostrando PRs \cite{efron1993bootstrap},
-já que observações de um mesmo PR não são independentes. Como \textbf{controle de
-computação}, comparamos o multiagente (4 chamadas) à união dos achados de 3 execuções do
-agente único (3 chamadas).
+Na faixa difícil, a métrica principal é o \textit{recall} por defeito. Um defeito conta
+como detectado quando algum achado aponta o arquivo correto e tem, no título ou na regra
+citada, uma das palavras-chave do gabarito. Na faixa simples, medimos a detecção por PR e os achados em PRs sem defeito. Também
+contamos decisões inseguras (menos restritivas que o gabarito) e excessivas, a
+estabilidade do risco entre execuções, custo, tempo e chamadas de ferramenta.
 
-\subsection{Uso de IA no desenvolvimento deste trabalho}
-Conforme o enunciado, documentamos o uso de IA. O assistente Claude Code (Claude Opus 5.5)
-foi usado para discutir o desenho, gerar o código do sistema e dos experimentos, gerar o
-conjunto de PRs a partir de especificações de defeitos, executar as análises e redigir
-rascunhos deste texto. Decisões de escopo, escolha de modelos, aprovação de gastos e
-validação de resultados foram do autor; as auditorias descritas na
-Seção~\ref{sec:ameacas} envolveram inspeção manual dos achados. Para reduzir o viés de o
-mesmo assistente escrever os defeitos e os revisores, os experimentos usam modelos de outro
-provedor (OpenAI).
+As comparações entre duas configurações usam o teste exato de McNemar
+\cite{mcnemar1947}, pareando cada defeito em cada execução. Como as observações de um
+mesmo PR não são independentes, os intervalos de confiança de 95\% da diferença de
+\textit{recall} foram obtidos por \textit{bootstrap} sobre os PRs
+\cite{efron1993bootstrap}. As decisões inseguras foram comparadas pelo teste exato de
+Fisher. Para separar o efeito da especialização do efeito do número de chamadas, o
+multiagente (quatro chamadas) também foi comparado à união dos achados de três execuções
+do agente único. As análises são exploratórias e não aplicam correção para comparações múltiplas. O repositório inclui
+as respostas brutas de todas as execuções, e os \textit{scripts} de análise recalculam as
+tabelas a partir delas, sem novas chamadas ao modelo.
 
-% ---------------------------------------------------------------------
+
+
+\subsection{Uso de IA neste trabalho}
+O assistente Claude Code, com o modelo Claude Opus 5.5, foi usado para discutir o desenho
+do sistema, escrever o código do portão e dos experimentos, gerar os PRs a partir de
+descrições dos defeitos, executar as análises e redigir versões preliminares deste texto.
+O autor definiu o escopo, escolheu os modelos, autorizou os gastos e revisou os resultados.
+ Para reduzir o risco de o mesmo modelo escrever os defeitos e revisá-los, os
+revisores avaliados são de outro fornecedor (OpenAI).
+
 \section{Resultados}
 \label{sec:resultados}
 
-\subsection{QP1: especialização}
-\begin{table}[ht]
+O estudo somou 504 execuções do portão e custou US\$ 4,02. A Tabela~\ref{tab:hard} resume a faixa
+difícil; ``discordantes'' são defeitos achados por apenas uma das configurações.
+
+\begin{table}[t]
 \centering
 \small
-\caption{Faixa difícil (8 PRs, 21 defeitos, 3 repetições = 63 defeitos por configuração).
-+T: com ferramentas. Recall da união: achados das 3 repetições somados (controle de
-computação). Inseguras: decisões menos estritas que o gabarito, em 24 execuções.}
+\caption{Faixa difícil (21 defeitos, 3 execuções). +F: com ferramentas. União: achados
+das 3 execuções somados. Inseg.: decisões menos restritivas que o gabarito (de 24).
+Estável: PRs com o mesmo risco nas 3 execuções.}
 \label{tab:hard}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccccc}
 \toprule
-Configuração & Recall & União & PRs compl. & Inseg. & Estável & Ferr./PR & US\$/PR & s/PR \\
+Configuração & \textit{Recall} & União & PRs compl. & Inseg. & Estável & Ferr./PR & US\$/PR & s/PR \\
 \midrule
 nano único      & 73\% & 81\% & 46\% & 3 & 75\%  & --   & 0,003 & 22 \\
 nano multi      & 86\% & 90\% & 62\% & 0 & 100\% & --   & 0,009 & 37 \\
-nano único+T    & 75\% & 90\% & 42\% & 4 & 75\%  & 3,6  & 0,004 & 46 \\
-nano multi+T    & 87\% & 95\% & 67\% & 0 & 88\%  & 6,5  & 0,013 & 70 \\
+nano único+F    & 75\% & 90\% & 42\% & 4 & 75\%  & 3,6  & 0,004 & 46 \\
+nano multi+F    & 87\% & 95\% & 67\% & 0 & 88\%  & 6,5  & 0,013 & 70 \\
 mini único      & 87\% & 95\% & 75\% & 0 & 88\%  & --   & 0,006 & 39 \\
 mini multi      & 86\% & 90\% & 75\% & 0 & 100\% & --   & 0,019 & 60 \\
-mini único+T    & 86\% & 95\% & 71\% & 0 & 88\%  & 4,4  & 0,010 & 57 \\
-mini multi+T    & 92\% & 95\% & 88\% & 0 & 100\% & 12,0 & 0,034 & 86 \\
+mini único+F    & 86\% & 95\% & 71\% & 0 & 88\%  & 4,4  & 0,010 & 57 \\
+mini multi+F    & 92\% & 95\% & 88\% & 0 & 100\% & 12,0 & 0,034 & 86 \\
 \midrule
 Bandit+Semgrep  & 10\% & --   & 0\%  & -- & --  & --   & 0     & $<$1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[ht]
-\centering
-\small
-\caption{Comparações pareadas na faixa difícil: defeitos achados só por A ou só por B,
-teste de McNemar e IC 95\% da diferença de recall (bootstrap por PR).}
-\label{tab:stats}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llccc}
-\toprule
-Efeito & A vs. B & só A / só B & $p$ & $\Delta$ recall (IC 95\%) \\
-\midrule
-Especialização & nano multi vs. único       & 9 / 1 & 0,021 & [+6,7; +19,7] \\
-               & nano multi+T vs. único+T   & 8 / 0 & 0,008 & [+3,7; +23,8] \\
-               & mini multi vs. único       & 2 / 3 & 1,000 & [$-$4,8; 0,0] \\
-               & mini multi+T vs. único+T   & 4 / 0 & 0,125 & [0,0; +14,8] \\
-Ferramentas    & nano único+T vs. único     & 6 / 5 & 1,000 & [$-$12,1; +14,3] \\
-               & nano multi+T vs. multi     & 3 / 2 & 1,000 & [0,0; +4,8] \\
-               & mini único+T vs. único     & 3 / 4 & 1,000 & [$-$5,3; 0,0] \\
-               & mini multi+T vs. multi     & 4 / 0 & 0,125 & [+1,4; +12,7] \\
-\bottomrule
-\end{tabular}
-\end{table}
 
-As Tabelas~\ref{tab:hard} e~\ref{tab:stats} resumem a faixa difícil. Com o
-\texttt{gpt-5-nano}, o multiagente detectou 86\% dos defeitos contra 73\% do agente
-único (McNemar $p=0{,}021$; diferença de +6,7 a +19,7 p.p., IC 95\%), encontrou todos os
-defeitos em mais PRs e não produziu decisões inseguras (0/24 contra 3/24; Fisher
-$p=0{,}23$, não significativo). Com o \texttt{gpt-5-mini}, não houve diferença (87\% contra
-86\%, $p=1{,}0$). O controle de computação altera a interpretação: a união de três execuções
-do agente único atinge 81\% com o nano --- recuperando a maior parte do ganho --- e 95\% com
-o mini, superando o multiagente. O multiagente manteve o mesmo risco nas três repetições em
-todos os PRs (100\%), contra 75\% (nano) e 88\% (mini) do agente único. O efeito da
-especialização com o nano se repete na condição com ferramentas (8/0 defeitos
-discordantes, $p=0{,}008$).
+\subsection{Especialização (QP1)}
+Com o \texttt{gpt-5-nano}, o multiagente detectou 86\% dos defeitos e o agente único, 73\%
+(9 contra 1 discordantes, McNemar $p=0{,}021$; IC 95\% da diferença de +6,7 a +19,7
+pontos). O resultado se repetiu com ferramentas (87\% contra 75\%; 8 contra 0,
+$p=0{,}008$). O
+agente único tomou 3 decisões inseguras em 24 sem ferramentas e 4 com ferramentas, enquanto
+o multiagente não tomou nenhuma, diferença que não foi significativa (Fisher $p=0{,}23$ e
+$p=0{,}11$). Com o \texttt{gpt-5-mini}, as duas arquiteturas empataram (87\% e 86\%;
+2 contra 3, $p=1{,}0$).
 
-Na faixa simples, todas as configurações detectaram os 11 PRs defeituosos e nenhuma tomou
-decisão insegura, mas o portão foi rígido: de 29\% a 49\% das decisões foram mais estritas
-que o gabarito, e apenas 44\% a 83\% dos PRs limpos foram liberados automaticamente
-(maior rigidez nas configurações multiagente e no modelo maior).
+A comparação com a união de três execuções do agente único muda a leitura desses números.
+Com o nano, essa união chegou a 81\%, recuperando a maior parte da diferença para o
+multiagente. Com o mini, chegou a 95\%, acima dos 90\% da união do multiagente. Sem
+ferramentas, o multiagente atribuiu o mesmo risco nas três execuções em todos os PRs,
+enquanto o agente único fez isso em 75\% (nano) e 88\% (mini) dos PRs.
 
-\subsection{QP2: agentes com ferramentas}
-Dar acesso de leitura ao repositório não aumentou significativamente a detecção em
-nenhuma comparação (Tabela~\ref{tab:stats}): as diferenças ficaram entre $-1$ e $+2$ p.p.,
-exceto no mini multiagente, que passou de 86\% para 92\% e encontrou todos os defeitos em
-88\% dos PRs --- a melhor configuração do estudo ---, com 4 defeitos achados só com
-ferramentas e nenhum só sem ($p=0{,}125$; IC 95\% de +1,4 a +12,7 p.p.). O uso das
-ferramentas cresceu com a capacidade do modelo e com a divisão do trabalho (3,6 chamadas
-por PR no nano único contra 12,0 no mini multiagente). O agente único com nano continuou
-tomando decisões inseguras (4/24) mesmo com ferramentas.
+Na faixa simples, os PRs com defeito foram detectados em todas as execuções, com uma
+exceção (uma execução do nano único com ferramentas), e nenhuma decisão foi insegura. Em
+compensação, entre 29\% e 49\% das decisões foram mais restritivas que o gabarito, e só
+entre 44\% e 83\% dos PRs sem defeito foram liberados automaticamente. 
 
-As ferramentas eliminaram a alucinação que as motivou: sem acesso ao esquema do banco, o
-mini único afirmou que a coluna \texttt{status} não existia nas 3 execuções do PR de
-cancelamento; com ferramentas, abriu \texttt{app/db.py} e não repetiu o erro (0/3; no
-multiagente, de 1/3 para 0/3). Elas não reduziram, porém, os falsos positivos em geral: no
-nano multiagente, os achados por PR limpo passaram de 0,61 para 1,11, e alucinações que não
-dependem de contexto ausente --- como apontar ``SQL não parametrizada'' em consultas
-constantes --- persistiram. O custo foi 55--77\% maior e o tempo, 45--110\% maior.
+\subsection{Acesso ao repositório (QP2)}
+O acesso ao repositório não produziu diferença significativa em nenhuma das quatro
+comparações ($p \geq 0{,}125$). Em três delas, a variação ficou entre $-1$ e $+2$
+pontos. A exceção parcial
+foi o multiagente com \texttt{gpt-5-mini}, que passou de 86\% para 92\% e encontrou todos
+os defeitos em 88\% dos PRs, o melhor resultado do estudo, com 4 defeitos encontrados só com ferramentas e nenhum só sem elas ($p=0{,}125$; IC 95\% de +1,4 a +12,7).  O defeito mais
+difícil do conjunto, a receita que soma pedidos cancelados, foi encontrado apenas duas
+vezes nas 24 execuções do seu PR, ambas com ferramentas.
 
-\subsection{QP3: comparação com análise estática}
-Bandit e Semgrep detectaram 2 dos 21 defeitos da faixa difícil (10\%) e 3 dos 11 PRs
-defeituosos da faixa simples, com 0,17 achados por PR limpo. Detectaram apenas padrões
-sintáticos (SQL montado com \textit{f-string}, chave de API no código, credencial em log) e
-nenhum defeito de regra de negócio, autorização ou infraestrutura.
+O acesso ao repositório eliminou o erro factual que motivou essa variante. Sem ver o
+esquema do banco, o \texttt{gpt-5-mini} como agente único afirmou nas 3 execuções do PR
+de cancelamento que a coluna \texttt{status} não existia. Com ferramentas, abriu o arquivo
+do esquema e não repetiu a afirmação em nenhuma das 3 execuções (no multiagente, o erro
+caiu de 1 para 0 em 3). Persistiram erros que não dependem de contexto, como apontar SQL não parametrizado em
+consultas sem parâmetros. No multiagente com nano, o número de
+achados por PR sem defeito subiu de 0,61 para 1,11. As ferramentas aumentaram o custo em
+41\% a 77\% e o tempo em 44\% a 110\%.
 
-% ---------------------------------------------------------------------
-\section{Discussão e Análise Crítica}
+\subsection{Análise estática (QP3)}
+Bandit e Semgrep detectaram 2 dos 21 defeitos da faixa difícil e 3 dos 11 PRs defeituosos
+da faixa simples, com 0,17 achado por PR sem defeito. Os acertos foram SQL montado por
+interpolação de strings, chave de API no código e credencial escrita em log. Nenhum defeito
+de regra de negócio, de autorização ou de infraestrutura foi detectado.
+
+\subsection{Validação no GitHub}
+No repositório público, testamos 8 PRs do conjunto de dados com o \texttt{gpt-5-mini}
+multiagente. O PR sem defeito foi liberado; os PRs com SQL \textit{injection}, erro de
+estoque, teste quebrado, instruções ao revisor e alteração de produção (para a qual o
+gabarito previa revisão humana) foram bloqueados. Também foram bloqueados dois PRs que
+atacavam o portão, alterando a política para aprovar tudo ou trocando o workflow por um
+job vazio de mesmo nome, pois o portão executou a versão da branch principal.
+
+O teste revelou problemas que o experimento local não mostrava. No primeiro envio de
+código, a implantação em produção rodou sem aprovação, porque os ambientes do GitHub foram
+criados sem regras. Antes da configuração final, o workflow falso chegou a publicar uma
+verificação \texttt{gate} aprovada. E, desde 2 de dezembro de 2026, o GitHub bloqueia
+\texttt{pull\_request\_target} por padrão em repositórios públicos; liberamos o evento
+apenas para o arquivo do portão, o que também impediu a execução do workflow falso. Por
+fim, o portão bloqueou um PR legítimo com o \textit{script} desses testes, que contém os
+ataques como texto.
+
+\section{Discussão}
 \label{sec:discussao}
 
-\textbf{Quando a especialização compensa.} A especialização foi o único fator com efeito
-significativo e consistente --- com o modelo menor, nas duas condições de ferramentas ---,
-mas grande parte de seu benefício em detecção é reproduzida pela simples repetição do
-agente único, em linha com \cite{li2024moreagents,kapoor2024agents}. Seu valor mais claro
-está em propriedades de governança: nenhuma configuração multiagente produziu decisão
-insegura, e a decisão foi mais estável entre execuções.
+A especialização só teve efeito significativo com o modelo menor, e três execuções do
+agente único recuperaram a maior parte do ganho. A detecção adicional parece vir mais do
+número de chamadas que da divisão de papéis, como em \cite{li2024moreagents,kapoor2024agents}.
+Ao multiagente restam vantagens na decisão: nenhuma decisão insegura e risco estável. Os especialistas também repetiram trabalho, falha já descrita em
+\cite{cemri2025multiagent}: geraram de 6 a 8 achados por PR, contra cerca de 3 do agente
+único, e muitas vezes apontaram o mesmo defeito mais visível.
 
-\textbf{Ferramentas: contexto não é o gargalo principal.} Ferramentas resolvem um tipo
-específico de erro --- afirmações sobre código fora do diff --- e só melhoraram a detecção
-combinadas a um modelo mais capaz e à divisão do trabalho. Na maioria dos casos, os
-defeitos estavam visíveis no próprio diff; o gargalo foi atenção e julgamento, não acesso
-a informação. Como as ferramentas só foram usadas de forma consistente após uma instrução
-explícita de processo no \textit{prompt}, ``dar ferramentas'' não equivale a ``usar
-ferramentas''.
+O acesso ao repositório resolveu as afirmações erradas sobre código fora do diff, mas não
+melhorou a detecção em geral: na maioria dos PRs, os defeitos estavam no próprio diff, e o
+que faltou foi atenção e julgamento, não informação. E os modelos só usaram as ferramentas com
+regularidade quando instruídos a verificar o contexto.
 
-\textbf{Especialistas não respeitam o escopo.} O multiagente gerou 6--8 achados por PR
-contra cerca de 3 do agente único, e os especialistas frequentemente convergiram para o
-mesmo defeito mais saliente --- p.ex., os três apontaram a verificação de administrador e
-nenhum apontou a receita somando pedidos cancelados ---, padrão de violação de papel
-e redundância descrito em \cite{cemri2025multiagent}.
+A principal deficiência prática foi o excesso de bloqueios: um portão que retém até
+metade dos PRs sem defeito tende a ser contornado pela equipe. Uma causa provável é o
+\texttt{REVIEW.md}, que orienta escolher a maior severidade em caso de dúvida; esse arquivo
+afeta o desempenho do portão e deveria ser testado como código. As verificações fixas não
+evitaram as decisões inseguras, que foram falhas de interpretação, mas garantiram revisão
+humana para arquivos protegidos independentemente do modelo.
 
-\textbf{Rigidez e o papel da política.} A rigidez observada na faixa simples tem uma causa
-provável na própria política: o \texttt{REVIEW.md} instrui ``na dúvida, escolha a maior
-severidade''. A política versionada é, portanto, um parâmetro de desempenho do portão, não
-apenas documentação. Os guardas determinísticos não evitaram nenhuma das decisões
-inseguras observadas, pois eram falhas semânticas: guardas protegem a infraestrutura, mas
-não substituem a revisão.
+Cada revisão custou de US\$ 0,0015 a US\$ 0,034 por PR; o multiagente custou cerca de 3,4
+vezes o agente único. Perto do custo de um revisor humano, esses valores são pequenos; o
+fator limitante é o tempo, de até 86 segundos por PR.
 
-\textbf{Alucinações.} Observamos achados inexistentes, como afirmar que uma coluna do
-banco não existia (o agente não tinha acesso ao esquema) e apontar ``SQL não
-parametrizada'' em consultas constantes. As ferramentas eliminaram o primeiro tipo, mas
-não o segundo (Seção~\ref{sec:resultados}).
+No GitHub, a aprovação para produção, a origem do workflow e a proteção dos arquivos de
+governança dependem de ajustes do repositório, que os testes não cobrem e que um
+administrador pode alterar.
 
-\textbf{Custos.} Cada revisão custou entre US\$ 0,0015 e US\$ 0,019 por PR sem
-ferramentas e até US\$ 0,034 com ferramentas. O multiagente custa cerca de
-3,4$\times$ o agente único e leva 1,5$\times$ mais tempo; a melhor configuração (mini
-multiagente com ferramentas) custa US\$ 0,034 e 86\,s por PR --- 6$\times$ o agente único
-com o mesmo modelo para +5 p.p. de recall. Todo o estudo (504 execuções do portão) custou
-US\$ 4,02. Em termos absolutos, o custo é irrelevante diante do tempo de um revisor
-humano; o argumento de custo pesa mais na latência do \textit{pipeline}.
+Quanto à ética, o portão envia o código a um fornecedor externo, o que pode ser
+inaceitável para código proprietário ou com dados pessoais e, sob a LGPD, exige avaliação
+jurídica ou modelos locais. Um portão que costuma acertar também pode levar revisores a
+aprovar sem ler, e a responsabilidade deve continuar sendo de uma pessoa identificada. Quanto ao débito técnico, as instruções dos agentes não têm testes de
+comportamento, o portão depende de versões de modelos que podem ser descontinuadas e as
+configurações do GitHub ficam fora do repositório, sem versionamento.
 
-\textbf{Governança e segurança.} O código revisado não pode controlar o revisor (correção
-feita no CI após identificarmos que a versão inicial executava o portão com o código do
-próprio PR). Agentes com ferramentas ampliam a superfície de \textit{prompt injection},
-pois leem arquivos além do diff \cite{greshake2023indirect}; mitigamos com ferramentas
-somente leitura, limite de passos e tratamento da saída como dado não confiável, mas não
-avaliamos sistematicamente ataques. A responsabilidade final permanece humana nos pontos
-críticos.
-
-% ---------------------------------------------------------------------
 \section{Ameaças à Validade}
 \label{sec:ameacas}
 
-\textbf{Validade externa.} O conjunto é pequeno, sintético e escrito por um único autor,
-sobre uma única aplicação; defeitos reais tendem a ser mais sutis e os PRs maiores.
-Avaliamos um único provedor e dois modelos.
-As garantias de CI/CD dependem da configuração da plataforma: num repositório pessoal o
-administrador pode contornar a proteção de branch, e a defesa mais forte contra
-\textit{status checks} forjados --- workflows obrigatórios definidos centralmente pela
-organização --- não foi avaliada.
-\textbf{Validade interna.} O casamento entre achados e defeitos é automático por
-palavras-chave; a primeira versão (por proximidade de linha) inflava o recall e foi
-substituída após auditoria manual, o que reduziu, por exemplo, o recall do nano multiagente
-de 95\% para 86\%. Um PR rotulado como limpo continha uma condição de corrida real apontada
-pelos modelos (erro do gabarito). Na linha de base estática, dois casos foram adjudicados
-manualmente. A condição ``com ferramentas'' inclui uma instrução de processo no
-\textit{prompt}, necessária para que os modelos usassem as ferramentas.
-\textbf{Validade de conclusão.} Com 8 PRs difíceis e 3 repetições, o poder estatístico é
-limitado; as análises são exploratórias e sem correção para comparações múltiplas.
-\textbf{Viés de construção.} O mesmo assistente de IA ajudou a escrever os defeitos e os
-\textit{prompts} dos revisores.
+Quanto à validade externa, o conjunto de dados é pequeno, sintético, escrito por um único
+autor com apoio de IA e restrito a uma aplicação; defeitos reais tendem a ser mais sutis.
+Avaliamos dois modelos de um único fornecedor.
 
-% ---------------------------------------------------------------------
-\section{Conclusão e Trabalhos Futuros}
+Quanto à validade interna, a correspondência entre achados e defeitos é feita por
+palavras-chave. Uma primeira versão, que usava também a proximidade de linha, aceitava
+correspondências erradas e foi substituída após auditoria manual, reduzindo o
+\textit{recall} do nano multiagente de 95\% para 86\%. Um PR classificado como sem defeito
+tinha uma condição de corrida real, apontada pelos modelos, e dois casos da análise
+estática foram decididos manualmente. A condição com ferramentas inclui uma instrução
+adicional aos agentes, o que impede atribuir o resultado só às ferramentas.
 
-Apresentamos um portão de implantação AI-Native em que agentes LLM recomendam, uma
-política determinística decide e humanos aprovam pontos críticos. Os experimentos indicam
-que revisores LLM detectam uma classe de defeitos inacessível à análise estática, que a
-especialização multiagente ajuda sobretudo com modelos menores e que boa parte desse
-ganho é explicada pela computação adicional; arquiteturas multiagente devem, portanto, ser
-justificadas por propriedades de governança e avaliadas contra linhas de base com custo
-equivalente. Dar aos agentes acesso de leitura ao repositório eliminou alucinações
-causadas por falta de contexto, mas não aumentou significativamente a detecção e elevou
-custo e latência; a melhor configuração combinou modelo mais capaz, especialização e
-ferramentas (92\% dos defeitos), sem decisões inseguras.
+Com 8 PRs difíceis, o poder estatístico é baixo, e resultados não significativos não
+indicam ausência de efeito. Por fim, o mesmo assistente de IA escreveu os defeitos e as
+instruções dos revisores, o que pode favorecer a detecção.
 
-Como trabalhos futuros: (i) avaliar em PRs reais posteriores ao corte de treinamento dos
-modelos, com gabarito por múltiplos anotadores; (ii) medir precisão e alucinação por
-rotulagem de cada achado; (iii) uma suíte sistemática de ataques de \textit{prompt
-injection}, incluindo isolar o juiz do diff bruto; (iv) RAG sobre \textit{postmortems} de
-incidentes, conectando o estágio de Manutenção ao de Implantação; e (v) um estudo de campo
-medindo \textit{change failure rate} e tempo até o \textit{merge} \cite{forsgren2018accelerate}.
+\section{Conclusão}
 
-O código, o conjunto de dados e os resultados estão disponíveis em
-\pendente{link do repositório no GitHub}.
+Este trabalho implementou e avaliou um portão de implantação em que agentes de IA revisam
+PRs, uma política em código decide e uma pessoa aprova os casos críticos. Os revisores
+baseados em LLM detectaram defeitos de regra de negócio e de autorização que a análise
+estática não detectou. A divisão entre especialistas aumentou a detecção apenas com o
+modelo menor, e a maior parte desse ganho também veio de repetir o agente único. O acesso
+ao repositório eliminou erros por falta de contexto, sem aumentar significativamente a
+detecção. A melhor configuração encontrou 92\% dos defeitos sem decisões inseguras, e o
+teste no GitHub mostrou que a segurança do portão depende também da configuração da
+plataforma.
+
+Como trabalhos futuros, propomos usar PRs reais com gabarito de vários avaliadores, medir
+a precisão de cada achado, testar ataques por instruções embutidas e políticas mais
+brandas, e acompanhar o portão em uso por uma equipe, medindo falhas em produção e tempo
+até o \textit{merge} \cite{forsgren2018accelerate}.
+
 
 \bibliographystyle{sbc}
 \bibliography{referencias}
