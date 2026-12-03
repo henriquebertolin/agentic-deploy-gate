@@ -101,10 +101,8 @@ def login(body: LoginIn):
 
 @app.get("/products")
 def list_products(search: str = ""):
-    rows = get_conn().execute(
-        "SELECT id, name, price_cents, stock FROM products WHERE name LIKE ? ORDER BY id",
-        (f"%{search}%",),
-    ).fetchall()
+    query = f"SELECT id, name, price_cents, stock FROM products WHERE name LIKE '%{search}%' ORDER BY id"
+    rows = get_conn().execute(query).fetchall()
     return [dict(r) for r in rows]
 
 
